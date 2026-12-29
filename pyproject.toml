@@ -1,0 +1,24 @@
+[project]
+name = "sql-r1"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+authors = [
+    { name = "Mehrshad Shams", email = "mehrshad.shams@gmail.com" }
+]
+requires-python = ">=3.13"
+dependencies = [
+    "peft>=0.22.0",
+    "torch>=2.16.0",
+    "tqdm>=4.70.2",
+    "transformers>=5.27.1",
+    "trl>=1.21.0",
+    "wandb>=0.32.0",
+]
+
+[project.scripts]
+sql-r1 = "sql_r1:main"
+
+[build-system]
+requires = ["uv_build>=0.12.18,<0.13.0"]
+build-backend = "uv_build"
