@@ -18,7 +18,7 @@ def load_test_cases():
     ids=lambda c: c["id"],  # Uses the 'id' key from each JSON object as the test ID
 )
 def test_from_json(case):
-    result = scorer.score_entry(case["db_id"], case["gold_sql"], case["model_output"])
+    result, _ = scorer.score_entry(case["db_id"], case["gold_sql"], case["model_output"])
     assert (
         result == case["expected_reward"]
     ), f"Expected {case['expected_reward']}, got {result}"
