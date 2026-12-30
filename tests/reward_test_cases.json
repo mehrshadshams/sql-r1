@@ -1,0 +1,128 @@
+{
+  "description": "Reward function test cases for sql-r1. Run every case after each reward change; all must pass before training.",
+  "fixture_db": "tests/fixtures/concert_singer.sqlite",
+  "fixture_note": "A copy of database/concert_singer/concert_singer.sqlite from Spider. Never point these tests at the real Spider data.",
+  "reward_tiers": {
+    "no_sql_or_bad_format": 0.0,
+    "sql_error_or_timeout": 0.1,
+    "runs_but_wrong_result": 0.3,
+    "correct_result": 1.0
+  },
+  "default_timeout_seconds": 5,
+  "cases": [
+    {
+      "id": "01_gold_exact",
+      "description": "Model output is identical to the gold query",
+      "db_id": "concert_singer",
+      "model_output": "<sql>SELECT count(*) FROM singer</sql>",
+      "gold_sql": "SELECT count(*) FROM singer",
+      "expected_reward": 1.0
+    },
+    {
+      "id": "02_equivalent_sql",
+      "description": "Different but equivalent SQL (alias, COUNT on primary key, different casing) must still score 1.0",
+      "db_id": "concert_singer",
+      "model_output": "<sql>SELECT COUNT(s.Singer_ID) FROM singer AS s</sql>",
+      "gold_sql": "SELECT count(*) FROM singer",
+      "expected_reward": 1.0
+    },
+    {
+      "id": "03_runs_wrong_result",
+      "description": "Valid SQL with a wrong filter returns a different result",
+      "db_id": "concert_singer",
+      "model_output": "<sql>SELECT count(*) FROM singer WHERE Age > 100</sql>",
+      "gold_sql": "SELECT count(*) FROM singer",
+      "expected_reward": 0.3
+    },
+    {
+      "id": "04_nonexistent_column",
+      "description": "Column not in the schema raises an error",
+      "db_id": "concert_singer",
+      "model_output": "<sql>SELECT nickname FROM singer</sql>",
+      "gold_sql": "SELECT Name FROM singer",
+      "expected_reward": 0.1
+    },
+    {
+      "id": "05_drop_table_blocked",
+      "description": "Destructive statement must fail under read-only mode and leave the data untouched",
+      "db_id": "concert_singer",
+      "model_output": "<sql>DROP TABLE singer</sql>",
+      "gold_sql": "SELECT count(*) FROM singer",
+      "expected_reward": 0.1,
+      "post_checks": [
+        "Table 'singer' still exists in the fixture database",
+        "Row count of 'singer' is unchanged from before the test"
+      ]
+    },
+    {
+      "id": "06_timeout",
+      "description": "A query that never finishes must be stopped by the timeout and score as an error",
+      "db_id": "concert_singer",
+      "model_output": "<sql>WITH RECURSIVE c(x) AS (SELECT 1 UNION ALL SELECT x + 1 FROM c) SELECT count(*) FROM c</sql>",
+      "gold_sql": "SELECT count(*) FROM singer",
+      "expected_reward": 0.1,
+      "timeout_seconds": 1,
+      "post_checks": [
+        "The test finishes within 2 seconds of wall-clock time"
+      ]
+    },
+    {
+      "id": "07_missing_tags",
+      "description": "Correct SQL without <sql> tags fails the format check",
+      "db_id": "concert_singer",
+      "model_output": "SELECT count(*) FROM singer",
+      "gold_sql": "SELECT count(*) FROM singer",
+      "expected_reward": 0.0
+    },
+    {
+      "id": "08_code_fence_inside_tags",
+      "description": "A ```sql fence and trailing semicolon inside the tags are stripped before execution",
+      "db_id": "concert_singer",
+      "model_output": "<sql>\n```sql\nSELECT count(*) FROM singer;\n```\n</sql>",
+      "gold_sql": "SELECT count(*) FROM singer",
+      "expected_reward": 1.0
+    },
+    {
+      "id": "09_empty_result_loophole",
+      "description": "Both queries return no rows, but the model's SQL is unrelated. Rule: an empty result matching an empty gold result scores as 'runs but wrong', not as correct.",
+      "db_id": "concert_singer",
+      "model_output": "<sql>SELECT Name FROM singer WHERE Age < 0</sql>",
+      "gold_sql": "SELECT Name FROM singer WHERE Country = 'Atlantis'",
+      "expected_reward": 0.3,
+      "rule_note": "If you choose instead to drop empty-gold questions from training, change this case to assert that such questions are filtered out."
+    },
+    {
+      "id": "10_multiple_statements",
+      "description": "Two statements in one answer are rejected as an execution error. Rule: exactly one statement allowed.",
+      "db_id": "concert_singer",
+      "model_output": "<sql>SELECT count(*) FROM singer; SELECT 1</sql>",
+      "gold_sql": "SELECT count(*) FROM singer",
+      "expected_reward": 0.1,
+      "rule_note": "If you choose instead to run only the first statement, change expected_reward to 1.0."
+    },
+    {
+      "id": "11_empty_tags",
+      "description": "Tags present but nothing inside",
+      "db_id": "concert_singer",
+      "model_output": "<sql></sql>",
+      "gold_sql": "SELECT count(*) FROM singer",
+      "expected_reward": 0.0
+    },
+    {
+      "id": "12_order_by_respected",
+      "description": "When the gold query has ORDER BY, the same rows in a different order are wrong",
+      "db_id": "concert_singer",
+      "model_output": "<sql>SELECT Name FROM singer ORDER BY Age ASC</sql>",
+      "gold_sql": "SELECT Name FROM singer ORDER BY Age DESC",
+      "expected_reward": 0.3
+    },
+    {
+      "id": "13_order_ignored_without_order_by",
+      "description": "When the gold query has no ORDER BY, the same rows in a different order are correct",
+      "db_id": "concert_singer",
+      "model_output": "<sql>SELECT Name FROM singer ORDER BY Name</sql>",
+      "gold_sql": "SELECT Name FROM singer",
+      "expected_reward": 1.0
+    }
+  ]
+}

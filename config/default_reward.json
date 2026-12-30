@@ -1,0 +1,6 @@
+{
+  "NO_SQL": 0.0,
+  "INVALID_SQL": 0.1,
+  "WRONG_RESULT": 0.3,
+  "CORRECT_RESULT": 1.0
+}

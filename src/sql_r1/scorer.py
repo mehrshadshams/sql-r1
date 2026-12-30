@@ -1,220 +1,247 @@
 import concurrent
 import json
-import random
-import time
 import logging
-from itertools import islice
-
-from pathlib import Path
-
+import random
 import sqlite3
+import time
+from contextlib import closing
+from itertools import islice
+from pathlib import Path
+from typing import TypedDict
+from contextlib import contextmanager
+
 import torch
-from tqdm import tqdm
 from transformers import AutoModelForCausalLM, AutoTokenizer
 
-model_id = "Qwen/Qwen2.5-Coder-1.5B-Instruct"
-
-LOGGER = logging.getLogger(__name__)
-
-ROOT_PATH = "dataset/spider_data"
+MODEL_ID = "Qwen/Qwen2.5-Coder-1.5B-Instruct"
+ROOT_PATH = Path("dataset/spider_data")
 SYSTEM_MESSAGE = (
     "You translate questions into SQLite queries. "
     "Use only the tables and columns in the given schema. "
     "Respond with exactly one SQLite query inside <sql></sql> tags, "
     "with no explanation and no other text."
 )
-
 SEED = 42
 TIMEOUT = 5
-MAX_RESULTS = 10
-
-random.seed(SEED)
-torch.manual_seed(SEED)
-
-schema_cache = {}
-
-tokenizer = AutoTokenizer.from_pretrained(model_id)
-model = AutoModelForCausalLM.from_pretrained(
-    model_id,
-    torch_dtype="auto",
-    device_map="auto",
-)
+MAX_RESULTS = 10000
 
 
-def get_schema(db_id):
-    if db_id in schema_cache:
-        return schema_cache[db_id]
-    path = Path(ROOT_PATH) / "database" / db_id / f"{db_id}.sqlite"
-    conn = sqlite3.connect(path)
-    cur = conn.execute("SELECT sql from sqlite_master")
-    schema = []
-    for row in cur.fetchall():
-        if row[0]:
-            schema.append(row)
-    conn.close()
-    schema_cache[db_id] = schema
-    return schema
+class _ScoringEntry(TypedDict):
+    db_id: str
+    query: str
+    question: str
 
 
-def execute_llm(
-    db_id,
-    question,
-):
-    path = Path(ROOT_PATH) / "database" / db_id / f"{db_id}.sqlite"
-    conn = sqlite3.connect(path)
-    schema = get_schema(db_id)
-    user_prompt = (
-        "Database schema: \n"
-        + "\n".join(row[0] for row in schema if row is not None)
-        + "\n\n"
-        f"Question: {question}"
-    )
+@contextmanager
+def query_timeout(conn: sqlite3.Connection, seconds: float):
+    deadline = time.perf_counter() + seconds
 
-    messages = [
-        {"role": "system", "content": SYSTEM_MESSAGE},
-        {"role": "user", "content": user_prompt},
-    ]
+    def handler():
+        return 1 if time.perf_counter() > deadline else 0
 
-    text = tokenizer.apply_chat_template(
-        messages,
-        tokenize=False,
-        add_generation_prompt=True,
-    )
-    inputs = tokenizer([text], return_tensors="pt").to(model.device)
-
-    with torch.inference_mode():
-        generated_ids = model.generate(
-            **inputs,
-            max_new_tokens=512,
-        )
-
-    new_ids = [
-        out_ids[len(in_ids) :]
-        for in_ids, out_ids in zip(inputs.input_ids, generated_ids)
-    ]
-    response = tokenizer.batch_decode(new_ids, skip_special_tokens=True)[0]
-
+    # Check every 10,000 SQLite VM opcodes
+    conn.set_progress_handler(handler, 10_000)
     try:
-        query = response.split("<sql>")[1].split("</sql>")[0].strip()
-        return query
-    except Exception as e:
-        LOGGER.error(
-            f"Error extracting SQL query from response {response}, db: {db_id}: {e}"
-        )
-
-    return None
-
-
-def execute_query(db_id, query):
-    path = Path(ROOT_PATH) / "database" / db_id / f"{db_id}.sqlite"
-    conn = sqlite3.connect(f"file:{path}?mode=ro", uri=True, timeout=TIMEOUT)
-    try:
-        cur = conn.execute(query)
-
-        result = cur.fetchmany(MAX_RESULTS)
-        return result[0] if result else None
-    except Exception as e:
-        LOGGER.error(f"Error executing query {query}, db: {db_id}: {e}")
-        return None
+        yield
     finally:
-        conn.close()
+        conn.set_progress_handler(None, 0)
 
 
 class Scorer:
-    def __init__(self, file_name="dev.json"):
+    _logger = logging.getLogger(__name__)
+
+    def __init__(
+        self,
+        root_path: Path = ROOT_PATH,
+        model_id=MODEL_ID,
+        timeout: int = TIMEOUT,
+        max_results: int = MAX_RESULTS,
+        reward_config: str = "config/default_reward.json",
+    ) -> None:
         self.total = 0
-        self.score = 0
-        with open(Path(ROOT_PATH) / file_name) as f:
-            json_data = json.load(f)
+        self.score = 0.0
 
-        self.json_data = json_data
+        self.model_id = model_id
+        self.root_path = root_path
+        self.timeout = timeout
+        self.max_results = max_results
 
+        with open(reward_config) as f:
+            self.reward_config = json.load(f)
 
-def main() -> None:
-    with open(Path(ROOT_PATH) / "dev.json") as f:
-        json_data = json.load(f)
+        self._random = random.Random(SEED)
+        self._schema_cache: dict[str, list[tuple[str]]] = {}
+        torch.manual_seed(SEED)
+        self._tokenizer = AutoTokenizer.from_pretrained(self.model_id)
+        self._model = AutoModelForCausalLM.from_pretrained(
+            self.model_id,
+            torch_dtype="auto",
+            device_map="auto",
+        )
 
-    LOGGER.info(f"Total questions before sampling: {len(json_data)}")
+    def _database_path(self, db_id: str) -> Path:
+        return self.root_path / "database" / db_id / f"{db_id}.sqlite"
 
-    json_data = random.sample(json_data, 200)
-    LOGGER.info(f"Total questions after sampling: {len(json_data)}")
+    def get_schema(self, db_id: str) -> list[tuple[str]]:
+        if db_id not in self._schema_cache:
+            with closing(sqlite3.connect(self._database_path(db_id))) as conn:
+                rows = conn.execute("SELECT sql from sqlite_master").fetchall()
+            self._schema_cache[db_id] = [row for row in rows if row[0]]
+        return self._schema_cache[db_id]
 
-    def process_entry(entry):
-        db_id = entry["db_id"]
-        ground_truth_query = entry["query"]
-        question = entry["question"]
+    def execute_llm(self, db_id: str, question: str) -> str | None:
+        schema = self.get_schema(db_id)
+        user_prompt = (
+            "Database schema: \n" + "\n".join(row[0] for row in schema) + "\n\n"
+            f"Question: {question}"
+        )
+        messages = [
+            {"role": "system", "content": SYSTEM_MESSAGE},
+            {"role": "user", "content": user_prompt},
+        ]
 
-        try:
-            ground_truth_result = execute_query(db_id, ground_truth_query)
-            if not ground_truth_result:
-                return None
-        except Exception as e:
-            LOGGER.error(
-                f"Error processing entry db: {db_id}, query: {ground_truth_query}, error: {e}"
+        text = self._tokenizer.apply_chat_template(
+            messages,
+            tokenize=False,
+            add_generation_prompt=True,
+        )
+        inputs = self._tokenizer([text], return_tensors="pt").to(self._model.device)
+
+        with torch.inference_mode():
+            generated_ids = self._model.generate(
+                **inputs,
+                max_new_tokens=512,
             )
 
-        score = 0
+        new_ids = [
+            out_ids[len(in_ids) :]
+            for in_ids, out_ids in zip(inputs.input_ids, generated_ids)
+        ]
+        response = self._tokenizer.batch_decode(new_ids, skip_special_tokens=True)[0]
+        return response
+
+    def execute_query(self, db_id: str, query: str) -> tuple[object, ...] | None:
+        path = self._database_path(db_id)
+        with closing(
+            sqlite3.connect(f"file:{path}?mode=ro", uri=True, timeout=self.timeout)
+        ) as conn:
+            try:
+                with query_timeout(conn, self.timeout):
+                    cur = conn.execute(query)
+                    result = cur.fetchmany(self.max_results)
+                    if result:
+                        return result[0]
+
+                    return ()
+            except sqlite3.Error as e:
+                self._logger.error(f"Error executing query {query}, db: {db_id}: {e}")
+                return None
+
+    def score_entry(
+        self, db_id: str, ground_truth_query: str, model_response: str | None = None
+    ) -> float | None:
+        try:
+            generated_query = (
+                model_response.split("<sql>")[1].split("</sql>")[0].strip()
+            )
+            generated_query = (
+                generated_query.strip().removeprefix("```sql").removesuffix("```")
+            )
+        except IndexError as e:
+            self._logger.error(
+                f"Error extracting SQL query from response {model_response}, db: {db_id}: {e}"
+            )
+            return self.reward_config["NO_SQL"]
+
+        ground_truth_result = self.execute_query(db_id, ground_truth_query)
+
+        if not generated_query:
+            # If the LLM fails to generate a query, return a score of 0.0
+            return self.reward_config["NO_SQL"]
+
+        generated_result = self.execute_query(db_id, generated_query)
+        if generated_result is None:
+            # If the generated query does not run or times out, return a score of 0.1
+            return self.reward_config["INVALID_SQL"]
+
+        if not generated_result and not ground_truth_result:
+            # If both the generated and ground truth queries return no rows, consider it as wrong result
+            return self.reward_config["WRONG_RESULT"]
+
+        reward = (
+            self.reward_config["CORRECT_RESULT"]
+            if generated_result == ground_truth_result
+            else self.reward_config["WRONG_RESULT"]
+        )
+        return reward
+
+    def execute_entry(self, entry: _ScoringEntry) -> float | None:
+        db_id = entry["db_id"]
+        question = entry["question"]
+        expected_query = entry["query"]
+
         try:
             start_time = time.perf_counter()
-            generated_query = execute_llm(db_id, question)
-            if generated_query is None:
-                # If the LLM fails to generate a query, return a score of 0.0
-                return 0.0
+            model_response = self.execute_llm(db_id, question)
 
-            generated_result = execute_query(db_id, generated_query)
-            if not generated_result:
-                # If the generated query does not run or times out, return a score of 0.1
-                return 0.1
+            reward = self.score_entry(db_id, expected_query, model_response)
 
-            end_time = time.perf_counter()
-            score = int(generated_result == ground_truth_result)
-            if score == 0:
-                # If the generated result is incorrect, return a score of 0.3
-                score = 0.3
-
-            print(
-                f"DB: {db_id}, Question: {question}, Result: {generated_result}, Time: {end_time - start_time:.4f}s, Correct: {score}"
+            self._logger.info(
+                f"DB: {db_id}, Question: {question}, Result: {model_response}, Time: {time.perf_counter() - start_time:.4f}s, Correct: {reward}"
             )
         except Exception as e:
-            LOGGER.error(
+            self._logger.error(
                 f"Error processing entry db: {db_id}, question: {question}, error: {e}"
             )
-            return 0
-        return score
+            return self.reward_config["INVALID_SQL"]
 
-    max_in_flight = 16
-    entries = iter(json_data)
+        return reward
 
-    with (
-        tqdm(total=len(json_data), desc="Scoring", unit="question") as progress,
-        concurrent.futures.ThreadPoolExecutor(max_workers=8) as executor,
-    ):
-        pending = {
-            executor.submit(process_entry, entry)
-            for entry in islice(entries, max_in_flight)
-        }
+    def score_all(self, file_name: str, sample_size: int | None = None) -> None:
+        """Score the dataset or a random sample and replace the previous totals."""
+        with (self.root_path / file_name).open() as f:
+            self.json_data: list[_ScoringEntry] = json.load(f)
 
+        questions = self.json_data
+        if sample_size is not None:
+            self._logger.info(f"Total questions before sampling: {len(questions)}")
+            questions = self._random.sample(questions, sample_size)
+            self._logger.info(f"Total questions after sampling: {len(questions)}")
+
+        max_in_flight = 16
+        entries = iter(questions)
         total = 0
         score = 0.0
 
-        while pending:
-            done, pending = concurrent.futures.wait(
-                pending, return_when=concurrent.futures.FIRST_COMPLETED
-            )
-            for future in done:
-                try:
-                    result = future.result()
-                    if result is not None:
-                        total += 1
-                        score += result
-                except Exception as e:
-                    LOGGER.error(f"Error processing entry: {e}")
+        with concurrent.futures.ThreadPoolExecutor(max_workers=8) as executor:
+            pending = {
+                executor.submit(self.execute_entry, entry)
+                for entry in islice(entries, max_in_flight)
+            }
 
-            pending.update(
-                executor.submit(process_entry, entry)
-                for entry in islice(entries, len(done))
-            )
+            while pending:
+                done, pending = concurrent.futures.wait(
+                    pending, return_when=concurrent.futures.FIRST_COMPLETED
+                )
+                for future in done:
+                    try:
+                        result = future.result()
+                        if result is not None:
+                            total += 1
+                            score += result
+                    except Exception as e:
+                        self._logger.error(f"Error processing entry: {e}")
 
-    LOGGER.info(
-        f"Total questions: {total}, Correct: {score}, Accuracy: {score / total:.4f}"
-    )
+                pending.update(
+                    executor.submit(self.execute_entry, entry)
+                    for entry in islice(entries, len(done))
+                )
+
+        self.total = total
+        self.score = score
+
+    def get_accuracy(self) -> float:
+        """Return the mean score across the questions counted in the last run."""
+        if self.total == 0:
+            raise ValueError("Accuracy is undefined because no questions were scored.")
+        return self.score / self.total

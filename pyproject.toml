@@ -3,9 +3,7 @@ name = "sql-r1"
 version = "0.1.0"
 description = "Add your description here"
 readme = "README.md"
-authors = [
-    { name = "Mehrshad Shams", email = "mehrshad.shams@gmail.com" }
-]
+authors = [{ name = "Mehrshad Shams", email = "mehrshad.shams@gmail.com" }]
 requires-python = ">=3.13"
 dependencies = [
     "peft>=0.22.0",
@@ -22,3 +20,6 @@ sql-r1 = "sql_r1:main"
 [build-system]
 requires = ["uv_build>=0.12.18,<0.13.0"]
 build-backend = "uv_build"
+
+[dependency-groups]
+dev = ["pytest>=9.2.0", "ipython>=9.19.1"]
