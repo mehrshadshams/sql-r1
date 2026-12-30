@@ -1,6 +1,7 @@
 import logging
 import os
 import time
+import argparse
 
 
 class _ColorFormatter(logging.Formatter):
@@ -19,6 +20,15 @@ class _ColorFormatter(logging.Formatter):
 
 
 def main() -> None:
+    parser = argparse.ArgumentParser(description="SQL-R1 Scorer")
+    parser.add_argument(
+        "--file", type=str, default="dev.json", help="Path to the input file"
+    )
+    parser.add_argument(
+        "--sample-size", type=int, default=100, help="Sample size for scoring"
+    )
+    args = parser.parse_args()
+
     handler = logging.StreamHandler()
     if handler.stream.isatty() and not os.environ.get("NO_COLOR"):
         handler.setFormatter(_ColorFormatter(logging.BASIC_FORMAT))
@@ -31,7 +41,7 @@ def main() -> None:
 
     start_time = time.perf_counter()
 
-    scorer.score_all(file_name="dev.json", sample_size=100)
+    scorer.score_all(file_name=args.file, sample_size=args.sample_size)
 
     LOGGER.info(
         f"Scoring completed in {time.perf_counter() - start_time:.4f} seconds. "
