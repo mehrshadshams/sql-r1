@@ -227,3 +227,5 @@ __marimo__/
 dataset/*
 !dataset/.gitkeep
 
+results/**
+wandb/*

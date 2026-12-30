@@ -10,9 +10,23 @@ dependencies = [
     "torch>=2.16.0",
     "tqdm>=4.70.2",
     "transformers>=5.27.1",
+    "triton-windows>=3.9,<3.10 ; sys_platform == 'win32'",
     "trl>=1.21.0",
     "wandb>=0.32.0",
+    "weave>=0.54.1",
 ]
+
+# CUDA wheels on Windows/Linux (they also run on CPU-only machines); macOS uses PyPI.
+[tool.uv.sources]
+torch = [
+    { index = "pytorch-cuda", marker = "sys_platform == 'win32' or sys_platform == 'linux'" },
+]
+
+[[tool.uv.index]]
+name = "pytorch-cuda"
+# Match this to the max CUDA version shown in `nvidia-smi` (e.g., cu128, cu130, cu132, cu134)
+url = "https://download.pytorch.org/whl/cu132"
+explicit = true
 
 [project.scripts]
 sql-r1 = "sql_r1:main"

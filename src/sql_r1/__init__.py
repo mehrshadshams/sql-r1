@@ -3,6 +3,8 @@ import os
 import time
 import argparse
 
+import wandb
+
 
 class _ColorFormatter(logging.Formatter):
     _colors = {
@@ -25,7 +27,13 @@ def main() -> None:
         "--file", type=str, default="dev.json", help="Path to the input file"
     )
     parser.add_argument(
-        "--sample-size", type=int, default=100, help="Sample size for scoring"
+        "--sample-size", type=int, default=None, help="Sample size for scoring"
+    )
+    parser.add_argument(
+        "--reward-config", type=str, default="config/default_reward.json", help="Path to the reward configuration file"
+    )
+    parser.add_argument(
+        "--wandb-project", type=str, default=None, help="WandB project name for logging"
     )
     args = parser.parse_args()
 
@@ -37,7 +45,10 @@ def main() -> None:
 
     from sql_r1.scorer import Scorer
 
-    scorer = Scorer()
+    if args.wandb_project:
+        wandb.init(project=args.wandb_project)
+
+    scorer = Scorer(reward_config=args.reward_config, wandb_project=args.wandb_project)
 
     start_time = time.perf_counter()
 
