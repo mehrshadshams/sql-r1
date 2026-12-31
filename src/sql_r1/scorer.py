@@ -13,6 +13,7 @@ from contextlib import contextmanager
 
 import torch
 import pandas as pd
+from peft import LoraConfig, TaskType, get_peft_model
 from transformers import AutoModelForCausalLM, AutoTokenizer, GenerationConfig
 
 import wandb
@@ -29,7 +30,7 @@ SYSTEM_MESSAGE = (
 SEED = 42
 TIMEOUT = 5
 MAX_RESULTS = 10000
-
+MICRO_BATCH = 4  # sequences per forward/backward pass; lower to 2 if still out of memory
 
 
 
@@ -57,13 +58,15 @@ def query_timeout(conn: sqlite3.Connection, seconds: float):
 
 
 class MetricLogger:
-    def __init__(self, wandb_project: str | None = None):
+    def __init__(self, logger: logging.Logger | None = None, wandb_project: str | None = None):
+        self.logger = logger or logging.getLogger(__name__)
         self.wandb_project = wandb_project
 
     def log(self, metrics: dict):
         # Only log when a run is active, so callers that never call wandb.init() still work.
         if self.wandb_project and wandb.run is not None:
             wandb.log(metrics)
+        self.logger.info(metrics)
 
 
 class Scorer:
@@ -77,7 +80,10 @@ class Scorer:
         max_results: int = MAX_RESULTS,
         reward_config: str = "config/default_reward.json",
         wandb_project: str | None = None,
-        batch_size: int = 16,
+        train_batch_size: int = 4,
+        eval_batch_size: int = 16,
+        train: bool = False,
+        lr: float = 1e-5,
     ) -> None:
         self.total = 0
         self.mean_reward = 0.0
@@ -86,8 +92,10 @@ class Scorer:
         self.root_path = root_path
         self.timeout = timeout
         self.max_results = max_results
-        self.metric_logger = MetricLogger(wandb_project)
-        self.batch_size = batch_size
+        self.metric_logger = MetricLogger(logger=self._logger, wandb_project=wandb_project)
+        self.train_batch_size = train_batch_size
+        self.eval_batch_size = eval_batch_size
+        self.training = train
 
         with open(reward_config) as f:
             self.reward_config = json.load(f)
@@ -98,12 +106,27 @@ class Scorer:
         self._tokenizer = AutoTokenizer.from_pretrained(self.model_id, padding_side="left")
         if self._tokenizer.pad_token is None:
             self._tokenizer.pad_token = self._tokenizer.eos_token
-        self._model = AutoModelForCausalLM.from_pretrained(
+
+        model = AutoModelForCausalLM.from_pretrained(
             self.model_id,
             torch_dtype="auto",
             device_map="auto",
         )
-        self._model.eval()
+        peft_config = LoraConfig(
+            r=16,
+            lora_alpha=32,
+            task_type=TaskType.CAUSAL_LM,
+        )
+        self._model = get_peft_model(model, peft_config)
+        if not self.training:
+            self._model.eval()
+        else:
+            self._model.train()
+            self._model.print_trainable_parameters()
+
+            self._trainable_params = [p for p in self._model.parameters() if p.requires_grad]
+            self._optimizer = torch.optim.AdamW(self._trainable_params, lr=lr)
+
         Scorer._logger.info("Initialized Scorer with model_id=%s, device=%s", self.model_id, self._model.device)
 
         COMMON = dict(
@@ -264,8 +287,38 @@ class Scorer:
 
         return {"reward": reward, "tps": tps, "num_tokens": num_tokens, "model_response": model_response}
 
+    def build_masks(self, sequences, prompt_attention_mask, num_return_sequences, eos_token_ids) -> torch.Tensor:
+        """
+        sequences:             (B*G, L) full output of generate(): prompt + answer
+        prompt_attention_mask: (B, P)   attention mask from tokenizing the prompts (left-padded)
+        num_return_sequences:  G        answers per prompt
+        eos_token_ids:         list of token ids that end an answer
+        Returns attention_mask and answer_mask, both (B*G, L).
+        """
+        prompt_len = prompt_attention_mask.shape[1]
+        completion = sequences[:, prompt_len:]                       # (B*G, C)
+        C = completion.shape[1]
+
+        # Position of the first end-of-sequence token in each answer (C if none).
+        eos = torch.tensor(eos_token_ids, device=sequences.device)
+        is_eos = torch.isin(completion, eos)                          # (B*G, C)
+        has_eos = is_eos.any(dim=1)
+        first_eos = torch.where(has_eos, is_eos.int().argmax(dim=1),
+                                torch.full_like(has_eos, C, dtype=torch.long))
+
+        # 1 for answer tokens up to and including the first EOS, 0 after.
+        positions = torch.arange(C, device=sequences.device).unsqueeze(0)  # (1, C)
+        completion_mask = (positions <= first_eos.unsqueeze(1)).long()     # (B*G, C)
+
+        # generate() returns answers grouped per prompt: p0 x G, p1 x G, ...
+        prompt_mask = prompt_attention_mask.repeat_interleave(num_return_sequences, dim=0)
+
+        attention_mask = torch.cat([prompt_mask, completion_mask], dim=1)
+        answer_mask = torch.cat([torch.zeros_like(prompt_mask), completion_mask], dim=1)
+        return attention_mask, answer_mask
+
     @torch.no_grad()
-    def generate(self, prompts: list[str], generation_config: GenerationConfig) -> tuple[list[str], int, float]:
+    def generate(self, prompts: list[str], generation_config: GenerationConfig) -> tuple[list[str], torch.Tensor, torch.Tensor, int, float]:
         self._model.generation_config = generation_config
         batch = self._tokenizer(prompts, return_tensors="pt", padding=True).to(self._model.device)
 
@@ -283,16 +336,16 @@ class Scorer:
 
         texts = self._tokenizer.batch_decode(new_tokens, skip_special_tokens=True)
         n = generation_config.num_return_sequences
-        return [texts[i * n:(i + 1) * n] for i in range(len(prompts))], num_tokens, gen_seconds
+        return [texts[i * n:(i + 1) * n] for i in range(len(prompts))], out, batch["attention_mask"], num_tokens, gen_seconds
 
-    def process_batch(self, batch: list[_ScoringEntry]) -> list[dict]:
+    def build_prompts(self, batch: list[_ScoringEntry]) -> list[str]:
         prompts = []
         for entry in batch:
             schema = entry["schema"]
             question = entry["question"]
 
             user_prompt = (
-                "Database schema: \n" + "\n".join(row[0] for row in schema) + "\n\n"
+                "Database schema: " + "\n\n".join(row[0] for row in schema) + "\n\n"
                 f"Question: {question}"
             )
             messages = [
@@ -308,38 +361,29 @@ class Scorer:
                 )
             )
 
+        return prompts
+
+    def evaluate_batch(self, batch: list[_ScoringEntry]) -> list[dict]:
+        self._model.eval()
+
+        prompts = self.build_prompts(batch)
+
         # one completion per prompt for greedy, multiple for sampled
-        greedy_completions, t1, s1 = self.generate(prompts, self.GREEDY)
-        sampled_completions, t2, s2 = self.generate(prompts, self.SAMPLED)
+        greedy_completions, out, t1_mask, t1, s1 = self.generate(prompts, self.GREEDY)
+        sampled_completions, out, t2_mask, t2, s2 = self.generate(prompts, self.SAMPLED)
 
         num_tokens = t1 + t2
         gen_seconds = s1 + s2
 
         self._logger.info(f"Generated {num_tokens} tokens in {gen_seconds:.2f} seconds")
 
-        def process_completion(entry, completion, run_type, sample_number = 0):
-            db_id = entry["db_id"]
-            query = entry["query"]
-
-            reward, outcome_type = self.score_entry(db_id, query, completion[0])
-
-            return {
-                "id": entry["id"],
-                "db_id": entry["db_id"],
-                "reward": reward,
-                "outcome_type": outcome_type,
-                "completion": completion[0],
-                "run_type": run_type,
-                "sample_number": sample_number
-            }
-
         result = []
         for entry, completion in zip(batch, greedy_completions):
-            result.append(process_completion(entry, completion, "greedy"))
+            result.append(self.process_completion(entry, completion[0], "greedy"))
 
         for entry, completion_list in zip(batch, sampled_completions):
             for idx, completion in enumerate(completion_list):
-                result.append(process_completion(entry, [completion], "sampled", idx))
+                result.append(self.process_completion(entry, completion, "sampled", idx))
 
         tps = num_tokens / gen_seconds if gen_seconds > 0 else 0
 
@@ -347,6 +391,222 @@ class Scorer:
 
         return result
 
+    def process_completion(self, entry, completion, run_type, sample_number = 0):
+        db_id = entry["db_id"]
+        query = entry["query"]
+
+        reward, outcome_type = self.score_entry(db_id, query, completion)
+
+        return {
+            "id": entry["id"],
+            "db_id": entry["db_id"],
+            "reward": reward,
+            "outcome_type": outcome_type,
+            "completion": completion,
+            "run_type": run_type,
+            "sample_number": sample_number
+        }
+
+    def answer_logps(self, out: torch.Tensor, attention_mask: torch.Tensor, prompt_len: int) -> torch.Tensor:
+        """Per-token log-probs of the answer tokens, with gradients. Returns (N, C)."""
+        C = out.shape[1] - prompt_len
+        logits = self._model(
+            input_ids=out,
+            attention_mask=attention_mask,
+            logits_to_keep=C + 1,      # older Transformers: num_logits_to_keep
+            use_cache=False,
+        ).logits[:, :-1]               # (N, C, V): position t predicts answer token t
+        targets = out[:, prompt_len:]  # (N, C)
+
+        rows = []
+        for row_logits, row_targets in zip(logits, targets):   # one row at a time keeps float32 small
+            row_logits = row_logits.float()
+            picked = row_logits.gather(-1, row_targets.unsqueeze(-1)).squeeze(-1)
+            rows.append(picked - torch.logsumexp(row_logits, dim=-1))
+        return torch.stack(rows)
+
+    def train_step(self, batch: list[_ScoringEntry]) -> tuple[torch.Tensor, torch.Tensor]:
+        prompts = self.build_prompts(batch)
+
+        G = self.SAMPLED.num_return_sequences
+
+        # 1. Generate (no grad inside generate)
+        sampled, out, prompt_mask, num_tokens, gen_seconds = self.generate(prompts, self.SAMPLED)
+
+        torch.cuda.empty_cache()  # release generation memory before training
+
+        # 2. Rewards in the same order as the rows of `out`: p0 x G, p1 x G, ...
+        rewards = []
+        for entry, completions in zip(batch, sampled):
+            for c in completions:
+                reward, _ = self.score_entry(entry["db_id"], entry["query"], c)
+                rewards.append(reward)
+        rewards = torch.tensor(rewards, device=out.device, dtype=torch.float32).view(len(batch), G)
+
+        # 3. Advantages within each group
+        mean = rewards.mean(dim=1, keepdim=True)   # (B, 1)
+        std = rewards.std(dim=1, keepdim=True)   # (B, 1)
+        advantages = ((rewards - mean) / (std + 1e-8)).view(-1)  # (B*G,)
+
+        # 4. Masks
+        eos_ids = self._model.generation_config.eos_token_id
+        eos_ids = eos_ids if isinstance(eos_ids, list) else [eos_ids]
+        attention_mask, answer_mask = self.build_masks(out, prompt_mask, G, eos_ids)
+        prompt_len = prompt_mask.shape[1]
+        answer_only_mask = answer_mask[:, prompt_len:].float()    # (B*G, C), lines up with answer_logps
+
+        # # 5. Forward/backward in micro-batches, one optimizer step
+        # self._model.train()
+
+        # logits = self._model(input_ids=out, attention_mask=attention_mask).logits[:, :-1]   # predicts token t+1
+        # targets = out[:, 1:]
+        # token_logps = torch.log_softmax(logits.float(), dim=-1).gather(-1, targets.unsqueeze(-1)).squeeze(-1)
+        # mask = answer_mask[:, 1:].float()                                              # shift the mask the same way
+        # seq_logp = (token_logps * mask).sum(dim=1) / mask.sum(dim=1).clamp(min=1)     # mean log-prob per answer
+
+        # 5. Loss and update
+        self._model.train()
+        self._optimizer.zero_grad()
+        N = out.shape[0]
+        total_loss = 0.0
+        seq_logps = []
+
+        for i in range(0, N, MICRO_BATCH):
+            sl = slice(i, i + MICRO_BATCH)
+            logps = self.answer_logps(out[sl], attention_mask[sl], prompt_len)
+            m = answer_only_mask[sl]
+            seq_logp = (logps * m).sum(dim=1) / m.sum(dim=1).clamp(min=1)   # mean log-prob per answer
+
+            loss = -(advantages[sl] * seq_logp).sum() / N   # divide by N so the sum equals the full-batch mean
+            loss.backward()                                 # frees this chunk's activations
+
+            total_loss += loss.item()
+            seq_logps.append(seq_logp.detach())
+
+        torch.nn.utils.clip_grad_norm_(self._trainable_params, 1.0)
+        self._optimizer.step()
+        self._optimizer.zero_grad(set_to_none=True)
+        self._model.eval()
+
+        # loss = -(advantages * seq_logp).mean()
+        # self._optimizer.zero_grad()
+        # loss.backward()
+        # torch.nn.utils.clip_grad_norm_(self._trainable_params, 1.0)
+        # self._optimizer.step()
+
+        self.metric_logger.log({
+            "train/loss": float(total_loss),
+            "train/reward_mean": float(rewards.mean().item()),
+            "train/reward_std_in_group": float(std.mean().item()),
+            "train/frac_zero_std_groups": float((std.squeeze(1) == 0).float().mean().item()),
+            "train/gen_seconds": float(gen_seconds),
+            "train/num_tokens": float(num_tokens),
+        })
+
+        return torch.cat(seq_logps), advantages
+
+    def load_file(self, file_name: str) -> list[_ScoringEntry]:
+        with (self.root_path / file_name).open() as f:
+            data: list[_ScoringEntry] = json.load(f)
+
+        # generate unique IDs for each entry
+        for idx, entry in enumerate(data):
+            entry["id"] = idx
+
+        return data
+
+    def evaluate(self, val_file = "dev.json", sample_size: int | None = None) -> None:
+        val_data = self.load_file(val_file)
+
+        if sample_size is not None:
+            val_data = self._random.sample(val_data, sample_size)
+
+        for entry in val_data:
+            schema = self.get_schema(entry["db_id"])
+            entry["schema"] = schema
+
+        results = []
+        batch = []
+
+        run = wandb.run
+        stamp = time.strftime("%Y%m%d-%H%M%S")
+        run_tag = f"{stamp}-{run.id}" if run else stamp
+        out_dir = Path("results") / run_tag
+        out_dir.mkdir(parents=True, exist_ok=True)
+        out_path = out_dir / f"{Path(val_file).stem}.jsonl"
+
+        for idx, entry in enumerate(val_data):
+            self._logger.info(f"Processing entry {idx + 1}/{len(val_data)}: DB {entry['db_id']}, Query {entry['query']}")
+            schema = self.get_schema(entry["db_id"])
+            entry["schema"] = schema
+            batch.append(entry)
+            if len(batch) >= self.eval_batch_size or idx == len(val_data) - 1:
+                result = self.evaluate_batch(batch)
+
+                results.extend(result)
+
+                # Process the batch here
+                batch = []
+
+        df = pd.DataFrame(results)
+        df.to_csv(out_dir / f"{Path(val_file).stem}.csv", index=False)
+
+        greedy = df[df["run_type"] == "greedy"]
+        sampled = df[df["run_type"] == "sampled"]
+
+        self.total = df["id"].nunique()
+        self.mean_reward = sampled["reward"].mean()
+        self.pass1 = greedy.groupby("id")["reward"].max().ge(1).mean()
+        self.pass8 = sampled.groupby("id")["reward"].max().ge(1).mean()
+
+        metric = {
+            "eval/total": self.total,
+            "eval/score": self.mean_reward,
+            "eval/accuracy": self.get_accuracy(),
+            "eval/pass1": self.pass1,
+            "eval/pass8": self.pass8,
+        }
+
+        self.metric_logger.log(metric)
+
+        rich.print(metric)
+
+    def train(self, train_file = "train.json", val_file = "dev.json", sample_size: int | None = None) -> None:
+        """Score the dataset or a random sample and replace the previous totals."""
+
+        train_data = self.load_file(train_file)
+
+        train_data = train_data[:512]
+
+        train_steps = 0
+
+        for _ in range(1):
+            self._logger.info("Starting a new training epoch")
+
+            self._random.shuffle(train_data)
+
+            idx = 0
+            while idx < len(train_data):
+                if len(train_data) - idx < self.train_batch_size:
+                    break
+
+                train_batch = train_data[idx:idx+self.train_batch_size]
+
+                for entry in train_batch:
+                    schema = self.get_schema(entry["db_id"])
+                    entry["schema"] = schema
+
+                self.train_step(train_batch)
+                train_steps += 1
+
+                self._logger.info(f"Completed {train_steps} training steps")
+
+                if train_steps % 50 == 0:
+                    self._logger.info(f"Evaluating after {train_steps} training steps")
+                    self.evaluate(val_file, sample_size)
+
+                # Process the train_batch here
+                idx += self.train_batch_size
 
     def score_all(self, file_name: str, sample_size: int | None = None) -> None:
         """Score the dataset or a random sample and replace the previous totals."""
@@ -382,8 +642,8 @@ class Scorer:
                 schema = self.get_schema(entry["db_id"])
                 entry["schema"] = schema
                 batch.append(entry)
-                if len(batch) >= self.batch_size or idx == len(questions) - 1:
-                    result = self.process_batch(batch)
+                if len(batch) >= self.eval_batch_size or idx == len(questions) - 1:
+                    result = self.evaluate_batch(batch)
 
                     results.extend(result)
                     for entry in result:
@@ -392,32 +652,6 @@ class Scorer:
 
                     # Process the batch here
                     batch = []
-
-        # with out_path.open("w", encoding="utf-8") as out, concurrent.futures.ThreadPoolExecutor(max_workers=8) as executor:
-        #     pending = {
-        #         executor.submit(self.execute_entry, entry)
-        #         for entry in islice(entries, max_in_flight)
-        #     }
-
-        #     while pending:
-        #         done, pending = concurrent.futures.wait(
-        #             pending, return_when=concurrent.futures.FIRST_COMPLETED
-        #         )
-        #         for future in done:
-        #             try:
-        #                 result = future.result()
-        #                 if result is not None:
-        #                     total += 1
-        #                     score += result["reward"]
-        #                     out.write(json.dumps(result,  ensure_ascii=False) + "\n")
-        #                     out.flush()
-        #             except Exception as e:
-        #                 self._logger.error(f"Error processing entry: {e}")
-
-        #         pending.update(
-        #             executor.submit(self.execute_entry, entry)
-        #             for entry in islice(entries, len(done))
-        #         )
 
         df = pd.DataFrame(results)
         df.to_csv(out_dir / f"{Path(file_name).stem}.csv", index=False)
@@ -428,9 +662,9 @@ class Scorer:
         self.pass1 = df[df["run_type"] == "greedy"]["reward"].ge(1).mean()
         self.pass8 = df[df["run_type"] == "sampled"].groupby("id")["reward"].max().ge(1).mean() / self.total
 
-        self.metric_logger.log({"total": self.total, "score": self.score, "accuracy": self.get_accuracy(), "pass1": self.pass1, "pass8": self.pass8},)
+        self.metric_logger.log({"total": self.total, "score": self.mean_reward, "accuracy": self.get_accuracy(), "pass1": self.pass1, "pass8": self.pass8},)
 
-        rich.print({"total": self.total, "score": self.score, "accuracy": self.get_accuracy(), "pass1": self.pass1, "pass8": self.pass8})
+        rich.print({"total": self.total, "score": self.mean_reward, "accuracy": self.get_accuracy(), "pass1": self.pass1, "pass8": self.pass8})
 
 
     def get_accuracy(self) -> float:
