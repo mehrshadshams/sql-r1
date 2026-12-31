@@ -1,0 +1,1801 @@
+[
+  {
+    "id": 48,
+    "db_id": "farm",
+    "query": "SELECT Official_Name FROM city WHERE City_ID NOT IN (SELECT Host_city_ID FROM farm_competition)",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 49,
+    "db_id": "farm",
+    "query": "SELECT Official_Name FROM city WHERE City_ID NOT IN (SELECT Host_city_ID FROM farm_competition)",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 288,
+    "db_id": "twitter_1",
+    "query": "SELECT T2.f1 FROM user_profiles AS T1 JOIN follows AS T2 ON T1.uid  =  T2.f2 WHERE T1.name  =  \"Mary\" INTERSECT SELECT T2.f1 FROM user_profiles AS T1 JOIN follows AS T2 ON T1.uid  =  T2.f2 WHERE T1.name  =  \"Susan\"",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 635,
+    "db_id": "store_1",
+    "query": "SELECT T1.name FROM tracks AS T1 JOIN playlist_tracks AS T2 ON T1.id = T2.track_id JOIN playlists AS T3 ON T3.id = T2.playlist_id WHERE T3.name = \"Movies\";",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 636,
+    "db_id": "store_1",
+    "query": "SELECT T1.name FROM tracks AS T1 JOIN playlist_tracks AS T2 ON T1.id = T2.track_id JOIN playlists AS T3 ON T3.id = T2.playlist_id WHERE T3.name = \"Movies\";",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 643,
+    "db_id": "store_1",
+    "query": "SELECT T1.name FROM tracks AS T1 JOIN playlist_tracks AS T2 ON T1.id  =  T2.track_id JOIN playlists AS T3 ON T2.playlist_id  =  T3.id WHERE T3.name  =  'Movies' EXCEPT SELECT T1.name FROM tracks AS T1 JOIN playlist_tracks AS T2 ON T1.id  =  T2.track_id JOIN playlists AS T3 ON T2.playlist_id  =  T3.id WHERE T3.name  =  'Music'",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 644,
+    "db_id": "store_1",
+    "query": "SELECT T1.name FROM tracks AS T1 JOIN playlist_tracks AS T2 ON T1.id  =  T2.track_id JOIN playlists AS T3 ON T2.playlist_id  =  T3.id WHERE T3.name  =  'Movies' EXCEPT SELECT T1.name FROM tracks AS T1 JOIN playlist_tracks AS T2 ON T1.id  =  T2.track_id JOIN playlists AS T3 ON T2.playlist_id  =  T3.id WHERE T3.name  =  'Music'",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 645,
+    "db_id": "store_1",
+    "query": "SELECT T1.name FROM tracks AS T1 JOIN playlist_tracks AS T2 ON T1.id  =  T2.track_id JOIN playlists AS T3 ON T2.playlist_id  =  T3.id WHERE T3.name  =  'Movies' INTERSECT SELECT T1.name FROM tracks AS T1 JOIN playlist_tracks AS T2 ON T1.id  =  T2.track_id JOIN playlists AS T3 ON T2.playlist_id  =  T3.id WHERE T3.name  =  'Music'",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 646,
+    "db_id": "store_1",
+    "query": "SELECT T1.name FROM tracks AS T1 JOIN playlist_tracks AS T2 ON T1.id  =  T2.track_id JOIN playlists AS T3 ON T2.playlist_id  =  T3.id WHERE T3.name  =  'Movies' INTERSECT SELECT T1.name FROM tracks AS T1 JOIN playlist_tracks AS T2 ON T1.id  =  T2.track_id JOIN playlists AS T3 ON T2.playlist_id  =  T3.id WHERE T3.name  =  'Music'",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 777,
+    "db_id": "race_track",
+    "query": "SELECT year_opened FROM track WHERE seating BETWEEN 4000 AND 5000",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 778,
+    "db_id": "race_track",
+    "query": "SELECT year_opened FROM track WHERE seating BETWEEN 4000 AND 5000",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 787,
+    "db_id": "race_track",
+    "query": "SELECT LOCATION FROM track WHERE seating  >  90000 INTERSECT SELECT LOCATION FROM track WHERE seating  <  70000",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 788,
+    "db_id": "race_track",
+    "query": "SELECT LOCATION FROM track WHERE seating  >  90000 INTERSECT SELECT LOCATION FROM track WHERE seating  <  70000",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 923,
+    "db_id": "insurance_fnol",
+    "query": "SELECT t1.customer_name FROM customers AS t1 JOIN first_notification_of_loss AS t2 ON t1.customer_id  =  t2.customer_id JOIN services AS t3 ON t2.service_id  =  t3.service_id WHERE t3.service_name  =  \"Close a policy\" INTERSECT SELECT t1.customer_name FROM customers AS t1 JOIN first_notification_of_loss AS t2 ON t1.customer_id  =  t2.customer_id JOIN services AS t3 ON t2.service_id  =  t3.service_id WHERE t3.service_name  =  \"New policy application\"",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 924,
+    "db_id": "insurance_fnol",
+    "query": "SELECT t1.customer_name FROM customers AS t1 JOIN first_notification_of_loss AS t2 ON t1.customer_id  =  t2.customer_id JOIN services AS t3 ON t2.service_id  =  t3.service_id WHERE t3.service_name  =  \"Close a policy\" INTERSECT SELECT t1.customer_name FROM customers AS t1 JOIN first_notification_of_loss AS t2 ON t1.customer_id  =  t2.customer_id JOIN services AS t3 ON t2.service_id  =  t3.service_id WHERE t3.service_name  =  \"New policy application\"",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 1165,
+    "db_id": "body_builder",
+    "query": "SELECT Birth_Place FROM people GROUP BY Birth_Place HAVING COUNT(*)  >=  2",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 1316,
+    "db_id": "performance_attendance",
+    "query": "SELECT LOCATION FROM performance WHERE Attendance  >  2000 INTERSECT SELECT LOCATION FROM performance WHERE Attendance  <  1000",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 1390,
+    "db_id": "college_2",
+    "query": "SELECT T1.name FROM student AS T1 JOIN advisor AS T2 ON T1.id  =  T2.s_id GROUP BY T2.s_id HAVING count(*)  >  1",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 1391,
+    "db_id": "college_2",
+    "query": "SELECT T1.name FROM student AS T1 JOIN advisor AS T2 ON T1.id  =  T2.s_id GROUP BY T2.s_id HAVING count(*)  >  1",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 1430,
+    "db_id": "college_2",
+    "query": "SELECT T1.name FROM instructor AS T1 JOIN teaches AS T2 ON T1.id  =  T2.id JOIN course AS T3 ON T2.course_id  =  T3.course_id WHERE T3.title  =  'C Programming'",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 1431,
+    "db_id": "college_2",
+    "query": "SELECT T1.name FROM instructor AS T1 JOIN teaches AS T2 ON T1.id  =  T2.id JOIN course AS T3 ON T2.course_id  =  T3.course_id WHERE T3.title  =  'C Programming'",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 1456,
+    "db_id": "college_2",
+    "query": "SELECT T1.name FROM student AS T1 JOIN takes AS T2 ON T1.id  =  T2.id WHERE T2.course_id IN (SELECT T4.prereq_id FROM course AS T3 JOIN prereq AS T4 ON T3.course_id  =  T4.course_id WHERE T3.title  =  'International Finance')",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 1457,
+    "db_id": "college_2",
+    "query": "SELECT T1.name FROM student AS T1 JOIN takes AS T2 ON T1.id  =  T2.id WHERE T2.course_id IN (SELECT T4.prereq_id FROM course AS T3 JOIN prereq AS T4 ON T3.course_id  =  T4.course_id WHERE T3.title  =  'International Finance')",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 1470,
+    "db_id": "college_2",
+    "query": "SELECT name ,  course_id FROM instructor AS T1 JOIN teaches AS T2 ON T1.ID  =  T2.ID WHERE T1.dept_name  =  'Art'",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 1471,
+    "db_id": "college_2",
+    "query": "SELECT name ,  course_id FROM instructor AS T1 JOIN teaches AS T2 ON T1.ID  =  T2.ID WHERE T1.dept_name  =  'Art'",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 1472,
+    "db_id": "college_2",
+    "query": "SELECT name FROM instructor WHERE name LIKE '%dar%'",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 1473,
+    "db_id": "college_2",
+    "query": "SELECT name FROM instructor WHERE name LIKE '%dar%'",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 1478,
+    "db_id": "college_2",
+    "query": "SELECT course_id FROM SECTION WHERE semester  =  'Fall' AND YEAR  =  2009 INTERSECT SELECT course_id FROM SECTION WHERE semester  =  'Spring' AND YEAR  =  2010",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 1479,
+    "db_id": "college_2",
+    "query": "SELECT course_id FROM SECTION WHERE semester  =  'Fall' AND YEAR  =  2009 INTERSECT SELECT course_id FROM SECTION WHERE semester  =  'Spring' AND YEAR  =  2010",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 1632,
+    "db_id": "wedding",
+    "query": "SELECT open_date FROM church GROUP BY open_date HAVING count(*)  >=  2",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 1637,
+    "db_id": "wedding",
+    "query": "SELECT country FROM people WHERE age  <  25 INTERSECT SELECT country FROM people WHERE age  >  30",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 1643,
+    "db_id": "wedding",
+    "query": "SELECT T1.name FROM church AS T1 JOIN wedding AS T2 ON T1.church_id  =  T2.church_id GROUP BY T1.church_id HAVING count(*)  >=  2",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 1644,
+    "db_id": "wedding",
+    "query": "SELECT T2.name FROM wedding AS T1 JOIN people AS T2 ON T1.female_id  =  T2.people_id WHERE T1.year  =  2016 AND T2.is_male  =  'F' AND T2.country  =  'Canada'",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 1683,
+    "db_id": "theme_gallery",
+    "query": "SELECT T2.theme FROM exhibition_record AS T1 JOIN exhibition AS T2 ON T1.exhibition_id  =  T2.exhibition_id WHERE T1.attendance  <  100 INTERSECT SELECT T2.theme FROM exhibition_record AS T1 JOIN exhibition AS T2 ON T1.exhibition_id  =  T2.exhibition_id WHERE T1.attendance  >  500",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 1684,
+    "db_id": "theme_gallery",
+    "query": "SELECT T2.theme FROM exhibition_record AS T1 JOIN exhibition AS T2 ON T1.exhibition_id  =  T2.exhibition_id WHERE T1.attendance  <  100 INTERSECT SELECT T2.theme FROM exhibition_record AS T1 JOIN exhibition AS T2 ON T1.exhibition_id  =  T2.exhibition_id WHERE T1.attendance  >  500",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 1701,
+    "db_id": "epinions_1",
+    "query": "SELECT T1.title FROM item AS T1 JOIN review AS T2 ON T1.i_id  =  T2.i_id WHERE T2.rating  <  5",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 1702,
+    "db_id": "epinions_1",
+    "query": "SELECT T1.title FROM item AS T1 JOIN review AS T2 ON T1.i_id  =  T2.i_id WHERE T2.rating  >  8 INTERSECT SELECT T1.title FROM item AS T1 JOIN review AS T2 ON T1.i_id  =  T2.i_id WHERE T2.rating  <  5",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 1895,
+    "db_id": "school_finance",
+    "query": "SELECT school_name FROM school WHERE school_id NOT IN (SELECT school_id FROM endowment)",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 1897,
+    "db_id": "school_finance",
+    "query": "SELECT T1.donator_name FROM endowment AS T1 JOIN school AS T2 ON T1.school_id  =  T2.school_id WHERE T2.school_name  =  'Glenn' INTERSECT SELECT T1.donator_name FROM endowment AS T1 JOIN school AS T2 ON T1.school_id  =  T2.school_id WHERE T2.school_name  =  'Triton'",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 1954,
+    "db_id": "cinema",
+    "query": "SELECT title ,  directed_by FROM film WHERE film_id NOT IN (SELECT film_id FROM schedule)",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 2011,
+    "db_id": "gas_company",
+    "query": "SELECT headquarters FROM company WHERE main_industry  =  'Banking' GROUP BY headquarters HAVING count(*)  >=  2",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 2012,
+    "db_id": "gas_company",
+    "query": "SELECT headquarters FROM company WHERE main_industry  =  'Banking' GROUP BY headquarters HAVING count(*)  >=  2",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 2065,
+    "db_id": "party_people",
+    "query": "SELECT member_name FROM member WHERE party_id  =  3 INTERSECT SELECT member_name FROM member WHERE party_id  =  1",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 2066,
+    "db_id": "party_people",
+    "query": "SELECT member_name FROM member WHERE party_id  =  3 INTERSECT SELECT member_name FROM member WHERE party_id  =  1",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 2161,
+    "db_id": "formula_1",
+    "query": "SELECT DISTINCT T1.forename ,  T1.surname FROM drivers AS T1 JOIN laptimes AS T2 ON T1.driverid = T2.driverid WHERE T2.milliseconds < 93000",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 2162,
+    "db_id": "formula_1",
+    "query": "SELECT DISTINCT T1.forename ,  T1.surname FROM drivers AS T1 JOIN laptimes AS T2 ON T1.driverid = T2.driverid WHERE T2.milliseconds < 93000",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 2163,
+    "db_id": "formula_1",
+    "query": "SELECT DISTINCT T1.driverid ,  T1.nationality FROM drivers AS T1 JOIN laptimes AS T2 ON T1.driverid = T2.driverid WHERE T2.milliseconds >  100000",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 2164,
+    "db_id": "formula_1",
+    "query": "SELECT DISTINCT T1.driverid ,  T1.nationality FROM drivers AS T1 JOIN laptimes AS T2 ON T1.driverid = T2.driverid WHERE T2.milliseconds >  100000",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 2165,
+    "db_id": "formula_1",
+    "query": "SELECT T1.forename ,  T1.surname FROM drivers AS T1 JOIN laptimes AS T2 ON T1.driverid = T2.driverid ORDER BY T2.milliseconds LIMIT 1",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 2166,
+    "db_id": "formula_1",
+    "query": "SELECT T1.forename ,  T1.surname FROM drivers AS T1 JOIN laptimes AS T2 ON T1.driverid = T2.driverid ORDER BY T2.milliseconds LIMIT 1",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 2167,
+    "db_id": "formula_1",
+    "query": "SELECT T1.driverid ,  T1.surname FROM drivers AS T1 JOIN laptimes AS T2 ON T1.driverid = T2.driverid ORDER BY T2.milliseconds DESC LIMIT 1",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 2168,
+    "db_id": "formula_1",
+    "query": "SELECT T1.driverid ,  T1.surname FROM drivers AS T1 JOIN laptimes AS T2 ON T1.driverid = T2.driverid ORDER BY T2.milliseconds DESC LIMIT 1",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 2169,
+    "db_id": "formula_1",
+    "query": "SELECT T1.driverid ,  T1.forename ,  T1.surname FROM drivers AS T1 JOIN laptimes AS T2 ON T1.driverid = T2.driverid WHERE POSITION  =  '1' GROUP BY T1.driverid HAVING count(*)  >=  2",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 2170,
+    "db_id": "formula_1",
+    "query": "SELECT T1.driverid ,  T1.forename ,  T1.surname FROM drivers AS T1 JOIN laptimes AS T2 ON T1.driverid = T2.driverid WHERE POSITION  =  '1' GROUP BY T1.driverid HAVING count(*)  >=  2",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 2195,
+    "db_id": "formula_1",
+    "query": "SELECT DISTINCT driverid ,  STOP FROM pitstops WHERE duration  <  (SELECT max(duration) FROM pitstops WHERE raceid  =  841)",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 2196,
+    "db_id": "formula_1",
+    "query": "SELECT DISTINCT driverid ,  STOP FROM pitstops WHERE duration  <  (SELECT max(duration) FROM pitstops WHERE raceid  =  841)",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 2197,
+    "db_id": "formula_1",
+    "query": "SELECT DISTINCT driverid ,  STOP FROM pitstops WHERE duration  >  (SELECT min(duration) FROM pitstops WHERE raceid  =  841)",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 2198,
+    "db_id": "formula_1",
+    "query": "SELECT DISTINCT driverid ,  STOP FROM pitstops WHERE duration  >  (SELECT min(duration) FROM pitstops WHERE raceid  =  841)",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 2209,
+    "db_id": "formula_1",
+    "query": "SELECT T1.surname ,  T1.driverid FROM drivers AS T1 JOIN pitstops AS T2 ON T1.driverid  =  T2.driverid GROUP BY T1.driverid HAVING count(*)  =  11 INTERSECT SELECT T1.surname ,  T1.driverid FROM drivers AS T1 JOIN results AS T2 ON T1.driverid  =  T2.driverid GROUP BY T1.driverid HAVING count(*)  >  5",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 2210,
+    "db_id": "formula_1",
+    "query": "SELECT T1.surname ,  T1.driverid FROM drivers AS T1 JOIN pitstops AS T2 ON T1.driverid  =  T2.driverid GROUP BY T1.driverid HAVING count(*)  =  11 INTERSECT SELECT T1.surname ,  T1.driverid FROM drivers AS T1 JOIN results AS T2 ON T1.driverid  =  T2.driverid GROUP BY T1.driverid HAVING count(*)  >  5",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 2330,
+    "db_id": "csu_1",
+    "query": "SELECT campus FROM campuses WHERE YEAR  <  1800",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 2331,
+    "db_id": "csu_1",
+    "query": "SELECT campus FROM campuses WHERE YEAR  <  1800",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 2378,
+    "db_id": "csu_1",
+    "query": "SELECT T1.campus FROM campuses AS t1 JOIN faculty AS t2 ON t1.id  =  t2.campus WHERE t2.faculty  >=  600 AND t2.faculty  <=  1000 AND T1.year  =  2004",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 2379,
+    "db_id": "csu_1",
+    "query": "SELECT T1.campus FROM campuses AS t1 JOIN faculty AS t2 ON t1.id  =  t2.campus WHERE t2.faculty  >=  600 AND t2.faculty  <=  1000 AND T1.year  =  2004",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 2382,
+    "db_id": "csu_1",
+    "query": "SELECT T2.faculty FROM campuses AS T1 JOIN faculty AS T2 ON T1.id  =  t2.campus JOIN degrees AS T3 ON T1.id  =  t3.campus AND t2.year  =  t3.year WHERE t2.year  =  2001 ORDER BY t3.degrees LIMIT 1",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 2383,
+    "db_id": "csu_1",
+    "query": "SELECT T2.faculty FROM campuses AS T1 JOIN faculty AS T2 ON T1.id  =  t2.campus JOIN degrees AS T3 ON T1.id  =  t3.campus AND t2.year  =  t3.year WHERE t2.year  =  2001 ORDER BY t3.degrees LIMIT 1",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 2388,
+    "db_id": "csu_1",
+    "query": "SELECT t1.campusfee FROM csu_fees AS t1 JOIN campuses AS t2 ON t1.campus  =  t2.id WHERE t2.campus  =  \"San Francisco State University\" AND t1.year  =  2000",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 2389,
+    "db_id": "csu_1",
+    "query": "SELECT t1.campusfee FROM csu_fees AS t1 JOIN campuses AS t2 ON t1.campus  =  t2.id WHERE t2.campus  =  \"San Francisco State University\" AND t1.year  =  2000",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 2390,
+    "db_id": "csu_1",
+    "query": "SELECT t1.campusfee FROM csu_fees AS t1 JOIN campuses AS t2 ON t1.campus  =  t2.id WHERE t2.campus  =  \"San Jose State University\" AND t1.year  =  2000",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 2391,
+    "db_id": "csu_1",
+    "query": "SELECT t1.campusfee FROM csu_fees AS t1 JOIN campuses AS t2 ON t1.campus  =  t2.id WHERE t2.campus  =  \"San Jose State University\" AND t1.year  =  2000",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 2460,
+    "db_id": "movie_1",
+    "query": "SELECT DISTINCT name FROM Reviewer AS T1 JOIN Rating AS T2 ON T1.rID  =  T2.rID WHERE ratingDate  =  \"null\"",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 2461,
+    "db_id": "movie_1",
+    "query": "SELECT DISTINCT name FROM Reviewer AS T1 JOIN Rating AS T2 ON T1.rID  =  T2.rID WHERE ratingDate  =  \"null\"",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 2564,
+    "db_id": "county_public_safety",
+    "query": "SELECT Name FROM county_public_safety WHERE County_ID NOT IN (SELECT County_ID FROM city)",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 2565,
+    "db_id": "county_public_safety",
+    "query": "SELECT Name FROM county_public_safety WHERE County_ID NOT IN (SELECT County_ID FROM city)",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 2584,
+    "db_id": "inn_1",
+    "query": "SELECT Adults FROM Reservations WHERE CheckIn  =  \"2010-10-23\" AND FirstName  =  \"CONRAD\" AND LastName  =  \"SELBIG\";",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 2585,
+    "db_id": "inn_1",
+    "query": "SELECT Adults FROM Reservations WHERE CheckIn  =  \"2010-10-23\" AND FirstName  =  \"CONRAD\" AND LastName  =  \"SELBIG\";",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 2586,
+    "db_id": "inn_1",
+    "query": "SELECT Kids FROM Reservations WHERE CheckIn  =  \"2010-09-21\" AND FirstName  =  \"DAMIEN\" AND LastName  =  \"TRACHSEL\";",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 2587,
+    "db_id": "inn_1",
+    "query": "SELECT Kids FROM Reservations WHERE CheckIn  =  \"2010-09-21\" AND FirstName  =  \"DAMIEN\" AND LastName  =  \"TRACHSEL\";",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 2657,
+    "db_id": "local_govt_mdm",
+    "query": "SELECT DISTINCT T2.source_system_code FROM customer_master_index AS T1 JOIN cmi_cross_references AS T2 ON T1.master_customer_id  =  T2.master_customer_id WHERE T1.cmi_details  =  'Gottlieb ,  Becker and Wyman'",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 2880,
+    "db_id": "icfp_1",
+    "query": "SELECT t1.fname ,  t1.lname FROM authors AS t1 JOIN authorship AS t2 ON t1.authid  =  t2.authid JOIN papers AS t3 ON t2.paperid  =  t3.paperid WHERE t3.title  =  \"Nameless ,  Painless\"",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 2881,
+    "db_id": "icfp_1",
+    "query": "SELECT t1.fname ,  t1.lname FROM authors AS t1 JOIN authorship AS t2 ON t1.authid  =  t2.authid JOIN papers AS t3 ON t2.paperid  =  t3.paperid WHERE t3.title  =  \"Nameless ,  Painless\"",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 2974,
+    "db_id": "sakila_1",
+    "query": "SELECT T2.address FROM store AS T1 JOIN address AS T2 ON T1.address_id  =  T2.address_id WHERE store_id  =  1",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 2975,
+    "db_id": "sakila_1",
+    "query": "SELECT T2.address FROM store AS T1 JOIN address AS T2 ON T1.address_id  =  T2.address_id WHERE store_id  =  1",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 2976,
+    "db_id": "sakila_1",
+    "query": "SELECT T1.first_name ,  T1.last_name ,  T1.staff_id FROM staff AS T1 JOIN payment AS T2 ON T1.staff_id  =  T2.staff_id GROUP BY T1.staff_id ORDER BY count(*) ASC LIMIT 1",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 2977,
+    "db_id": "sakila_1",
+    "query": "SELECT T1.first_name ,  T1.last_name ,  T1.staff_id FROM staff AS T1 JOIN payment AS T2 ON T1.staff_id  =  T2.staff_id GROUP BY T1.staff_id ORDER BY count(*) ASC LIMIT 1",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 2978,
+    "db_id": "sakila_1",
+    "query": "SELECT T2.name FROM film AS T1 JOIN LANGUAGE AS T2 ON T1.language_id  =  T2.language_id WHERE T1.title  =  'AIRPORT POLLOCK'",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 2979,
+    "db_id": "sakila_1",
+    "query": "SELECT T2.name FROM film AS T1 JOIN LANGUAGE AS T2 ON T1.language_id  =  T2.language_id WHERE T1.title  =  'AIRPORT POLLOCK'",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 2996,
+    "db_id": "sakila_1",
+    "query": "SELECT DISTINCT T1.first_name ,  T1.last_name FROM staff AS T1 JOIN rental AS T2 ON T1.staff_id  =  T2.staff_id JOIN customer AS T3 ON T2.customer_id  =  T3.customer_id WHERE T3.first_name  =  'APRIL' AND T3.last_name  =  'BURNS'",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 2997,
+    "db_id": "sakila_1",
+    "query": "SELECT DISTINCT T1.first_name ,  T1.last_name FROM staff AS T1 JOIN rental AS T2 ON T1.staff_id  =  T2.staff_id JOIN customer AS T3 ON T2.customer_id  =  T3.customer_id WHERE T3.first_name  =  'APRIL' AND T3.last_name  =  'BURNS'",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 3002,
+    "db_id": "sakila_1",
+    "query": "SELECT T2.address FROM staff AS T1 JOIN address AS T2 ON T1.address_id  =  T2.address_id WHERE T1.first_name  =  'Elsa'",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 3003,
+    "db_id": "sakila_1",
+    "query": "SELECT T2.address FROM staff AS T1 JOIN address AS T2 ON T1.address_id  =  T2.address_id WHERE T1.first_name  =  'Elsa'",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 3036,
+    "db_id": "loan_1",
+    "query": "SELECT cust_name FROM customer WHERE acc_type  =  'saving' INTERSECT SELECT cust_name FROM customer WHERE acc_type  =  'checking'",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 3037,
+    "db_id": "loan_1",
+    "query": "SELECT cust_name FROM customer WHERE acc_type  =  'saving' INTERSECT SELECT cust_name FROM customer WHERE acc_type  =  'checking'",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 3153,
+    "db_id": "assets_maintenance",
+    "query": "SELECT T1.company_name FROM Third_Party_Companies AS T1 JOIN Maintenance_Contracts AS T2 ON T1.company_id  =  T2.maintenance_contract_company_id JOIN Ref_Company_Types AS T3 ON T1.company_type_code  =  T3.company_type_code ORDER BY T2.contract_end_date DESC LIMIT 1",
+    "outcome": "ground_truth_error",
+    "error": "OperationalError: no such table: Ref_Company_Types"
+  },
+  {
+    "id": 3331,
+    "db_id": "college_1",
+    "query": "SELECT T1.stu_fname FROM student AS T1 JOIN enroll AS T2 ON T1.stu_num  =  T2.stu_num GROUP BY T2.stu_num HAVING count(*)  =  1",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 3332,
+    "db_id": "college_1",
+    "query": "SELECT T1.stu_fname FROM student AS T1 JOIN enroll AS T2 ON T1.stu_num  =  T2.stu_num GROUP BY T2.stu_num HAVING count(*)  =  1",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 3411,
+    "db_id": "hr_1",
+    "query": "SELECT * FROM employees WHERE department_id  =  \"null\"",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 3412,
+    "db_id": "hr_1",
+    "query": "SELECT * FROM employees WHERE department_id  =  \"null\"",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 3425,
+    "db_id": "hr_1",
+    "query": "SELECT first_name ,  last_name ,  salary FROM  employees WHERE commission_pct  =  \"null\"",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 3426,
+    "db_id": "hr_1",
+    "query": "SELECT first_name ,  last_name ,  salary FROM  employees WHERE commission_pct  =  \"null\"",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 3429,
+    "db_id": "hr_1",
+    "query": "SELECT job_id ,  hire_date FROM employees WHERE hire_date BETWEEN '2007-11-05' AND '2009-07-05'",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 3430,
+    "db_id": "hr_1",
+    "query": "SELECT job_id ,  hire_date FROM employees WHERE hire_date BETWEEN '2007-11-05' AND '2009-07-05'",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 3445,
+    "db_id": "hr_1",
+    "query": "SELECT email FROM employees WHERE commission_pct  =  \"null\" AND salary BETWEEN 7000 AND 12000 AND department_id = 50",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 3446,
+    "db_id": "hr_1",
+    "query": "SELECT email FROM employees WHERE commission_pct  =  \"null\" AND salary BETWEEN 7000 AND 12000 AND department_id = 50",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 3457,
+    "db_id": "hr_1",
+    "query": "SELECT job_id FROM job_history WHERE end_date - start_date  > 300 GROUP BY job_id HAVING COUNT(*) >= 2",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 3458,
+    "db_id": "hr_1",
+    "query": "SELECT job_id FROM job_history WHERE end_date - start_date  > 300 GROUP BY job_id HAVING COUNT(*) >= 2",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 3615,
+    "db_id": "music_1",
+    "query": "SELECT f_id FROM song WHERE resolution  >  (SELECT max(resolution) FROM song WHERE rating  <  8)",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 3616,
+    "db_id": "music_1",
+    "query": "SELECT f_id FROM song WHERE resolution  >  (SELECT max(resolution) FROM song WHERE rating  <  8)",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 3846,
+    "db_id": "e_learning",
+    "query": "SELECT login_name FROM Course_Authors_and_Tutors INTERSECT SELECT login_name FROM Students",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 3847,
+    "db_id": "e_learning",
+    "query": "SELECT login_name FROM Course_Authors_and_Tutors INTERSECT SELECT login_name FROM Students",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 3848,
+    "db_id": "e_learning",
+    "query": "SELECT personal_name FROM Course_Authors_and_Tutors INTERSECT SELECT personal_name FROM Students",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 3849,
+    "db_id": "e_learning",
+    "query": "SELECT personal_name FROM Course_Authors_and_Tutors INTERSECT SELECT personal_name FROM Students",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 3982,
+    "db_id": "hospital_1",
+    "query": "SELECT name FROM procedures WHERE cost  >  1000 EXCEPT SELECT T3.name FROM physician AS T1 JOIN trained_in AS T2 ON T1.employeeid  =  T2.physician JOIN procedures AS T3 ON T3.code  =  T2.treatment WHERE T1.name  =  \"John Wen\"",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 3983,
+    "db_id": "hospital_1",
+    "query": "SELECT name FROM procedures WHERE cost  >  1000 EXCEPT SELECT T3.name FROM physician AS T1 JOIN trained_in AS T2 ON T1.employeeid  =  T2.physician JOIN procedures AS T3 ON T3.code  =  T2.treatment WHERE T1.name  =  \"John Wen\"",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 3986,
+    "db_id": "hospital_1",
+    "query": "SELECT T1.name FROM physician AS T1 JOIN affiliated_with AS T2 ON T1.EmployeeID  =  T2.physician JOIN department AS T3 ON T2.department  =  T3.DepartmentID WHERE T3.name  =  'Surgery' INTERSECT SELECT T1.name FROM physician AS T1 JOIN affiliated_with AS T2 ON T1.EmployeeID  =  T2.physician JOIN department AS T3 ON T2.department  =  T3.DepartmentID WHERE T3.name  =  'Psychiatry'",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 3987,
+    "db_id": "hospital_1",
+    "query": "SELECT T1.name FROM physician AS T1 JOIN affiliated_with AS T2 ON T1.EmployeeID  =  T2.physician JOIN department AS T3 ON T2.department  =  T3.DepartmentID WHERE T3.name  =  'Surgery' INTERSECT SELECT T1.name FROM physician AS T1 JOIN affiliated_with AS T2 ON T1.EmployeeID  =  T2.physician JOIN department AS T3 ON T2.department  =  T3.DepartmentID WHERE T3.name  =  'Psychiatry'",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 4058,
+    "db_id": "student_1",
+    "query": "SELECT T1.firstname ,  T1.lastname FROM list AS T1 JOIN teachers AS T2 ON T1.classroom  =  T2.classroom WHERE T2.firstname  =  \"OTHA\" AND T2.lastname  =  \"MOYER\"",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 4059,
+    "db_id": "student_1",
+    "query": "SELECT T1.firstname ,  T1.lastname FROM list AS T1 JOIN teachers AS T2 ON T1.classroom  =  T2.classroom WHERE T2.firstname  =  \"OTHA\" AND T2.lastname  =  \"MOYER\"",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 4060,
+    "db_id": "student_1",
+    "query": "SELECT T1.firstname ,  T1.lastname FROM list AS T1 JOIN teachers AS T2 ON T1.classroom  =  T2.classroom WHERE T2.firstname  =  \"MARROTTE\" AND T2.lastname  =  \"KIRK\"",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 4061,
+    "db_id": "student_1",
+    "query": "SELECT T1.firstname ,  T1.lastname FROM list AS T1 JOIN teachers AS T2 ON T1.classroom  =  T2.classroom WHERE T2.firstname  =  \"MARROTTE\" AND T2.lastname  =  \"KIRK\"",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 4062,
+    "db_id": "student_1",
+    "query": "SELECT T2.firstname ,  T2.lastname FROM list AS T1 JOIN teachers AS T2 ON T1.classroom  =  T2.classroom WHERE T1.firstname  =  \"EVELINA\" AND T1.lastname  =  \"BROMLEY\"",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 4063,
+    "db_id": "student_1",
+    "query": "SELECT T2.firstname ,  T2.lastname FROM list AS T1 JOIN teachers AS T2 ON T1.classroom  =  T2.classroom WHERE T1.firstname  =  \"EVELINA\" AND T1.lastname  =  \"BROMLEY\"",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 4064,
+    "db_id": "student_1",
+    "query": "SELECT T2.lastname FROM list AS T1 JOIN teachers AS T2 ON T1.classroom  =  T2.classroom WHERE T1.firstname  =  \"GELL\" AND T1.lastname  =  \"TAMI\"",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 4065,
+    "db_id": "student_1",
+    "query": "SELECT T2.lastname FROM list AS T1 JOIN teachers AS T2 ON T1.classroom  =  T2.classroom WHERE T1.firstname  =  \"GELL\" AND T1.lastname  =  \"TAMI\"",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 4272,
+    "db_id": "club_1",
+    "query": "SELECT t3.fname ,  t3.lname FROM club AS t1 JOIN member_of_club AS t2 ON t1.clubid  =  t2.clubid JOIN student AS t3 ON t2.stuid  =  t3.stuid WHERE t1.clubname  =  \"Hopkins Student Enterprises\" AND t3.sex  =  \"M\"",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 4273,
+    "db_id": "club_1",
+    "query": "SELECT t3.fname ,  t3.lname FROM club AS t1 JOIN member_of_club AS t2 ON t1.clubid  =  t2.clubid JOIN student AS t3 ON t2.stuid  =  t3.stuid WHERE t1.clubname  =  \"Hopkins Student Enterprises\" AND t3.sex  =  \"M\"",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 4310,
+    "db_id": "club_1",
+    "query": "SELECT DISTINCT t1.clubname FROM club AS t1 JOIN member_of_club AS t2 ON t1.clubid  =  t2.clubid JOIN student AS t3 ON t2.stuid  =  t3.stuid WHERE t3.fname  =  \"Davis\" AND t3.lname  =  \"Steven\"",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 4311,
+    "db_id": "club_1",
+    "query": "SELECT DISTINCT t1.clubname FROM club AS t1 JOIN member_of_club AS t2 ON t1.clubid  =  t2.clubid JOIN student AS t3 ON t2.stuid  =  t3.stuid WHERE t3.fname  =  \"Davis\" AND t3.lname  =  \"Steven\"",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 4444,
+    "db_id": "network_2",
+    "query": "SELECT T1.name FROM Person AS T1 JOIN PersonFriend AS T2 ON T1.name  =  T2.name WHERE T2.friend IN (SELECT name FROM Person WHERE age  >  40) INTERSECT SELECT T1.name FROM Person AS T1 JOIN PersonFriend AS T2 ON T1.name  =  T2.name WHERE T2.friend IN (SELECT name FROM Person WHERE age  <  30)",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 4445,
+    "db_id": "network_2",
+    "query": "SELECT T1.name FROM Person AS T1 JOIN PersonFriend AS T2 ON T1.name  =  T2.name WHERE T2.friend IN (SELECT name FROM Person WHERE age  >  40) INTERSECT SELECT T1.name FROM Person AS T1 JOIN PersonFriend AS T2 ON T1.name  =  T2.name WHERE T2.friend IN (SELECT name FROM Person WHERE age  <  30)",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 4456,
+    "db_id": "network_2",
+    "query": "SELECT T1.name FROM Person AS T1 JOIN PersonFriend AS T2 ON T1.name  =  T2.name WHERE T2.friend  =  'Zach' AND T1.gender  =  'female'",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 4457,
+    "db_id": "network_2",
+    "query": "SELECT T1.name FROM Person AS T1 JOIN PersonFriend AS T2 ON T1.name  =  T2.name WHERE T2.friend  =  'Zach' AND T1.gender  =  'female'",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 4458,
+    "db_id": "network_2",
+    "query": "SELECT T2.friend FROM Person AS T1 JOIN PersonFriend AS T2 ON T1.name  =  T2.friend WHERE T2.name  =  'Alice' AND T1.gender  =  'female'",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 4459,
+    "db_id": "network_2",
+    "query": "SELECT T2.friend FROM Person AS T1 JOIN PersonFriend AS T2 ON T1.name  =  T2.friend WHERE T2.name  =  'Alice' AND T1.gender  =  'female'",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 4460,
+    "db_id": "network_2",
+    "query": "SELECT T2.friend FROM Person AS T1 JOIN PersonFriend AS T2 ON T1.name  =  T2.friend WHERE T2.name  =  'Alice' AND T1.gender  =  'male' AND T1.job  =  'doctor'",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 4461,
+    "db_id": "network_2",
+    "query": "SELECT T2.friend FROM Person AS T1 JOIN PersonFriend AS T2 ON T1.name  =  T2.friend WHERE T2.name  =  'Alice' AND T1.gender  =  'male' AND T1.job  =  'doctor'",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 4513,
+    "db_id": "document_management",
+    "query": "SELECT document_name FROM documents GROUP BY document_type_code ORDER BY count(*) DESC LIMIT 3 INTERSECT SELECT document_name FROM documents GROUP BY document_structure_code ORDER BY count(*) DESC LIMIT 3",
+    "outcome": "ground_truth_error",
+    "error": "OperationalError: ORDER BY clause should come after INTERSECT not before"
+  },
+  {
+    "id": 4514,
+    "db_id": "document_management",
+    "query": "SELECT document_name FROM documents GROUP BY document_type_code ORDER BY count(*) DESC LIMIT 3 INTERSECT SELECT document_name FROM documents GROUP BY document_structure_code ORDER BY count(*) DESC LIMIT 3",
+    "outcome": "ground_truth_error",
+    "error": "OperationalError: ORDER BY clause should come after INTERSECT not before"
+  },
+  {
+    "id": 4619,
+    "db_id": "entertainment_awards",
+    "query": "SELECT YEAR FROM festival_detail WHERE LOCATION  =  'United States' INTERSECT SELECT YEAR FROM festival_detail WHERE LOCATION != 'United States'",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 4707,
+    "db_id": "college_3",
+    "query": "SELECT Fname FROM STUDENT WHERE StuID NOT IN (SELECT StuID FROM ENROLLED_IN)",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 4708,
+    "db_id": "college_3",
+    "query": "SELECT Fname FROM STUDENT WHERE StuID NOT IN (SELECT StuID FROM ENROLLED_IN)",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 4831,
+    "db_id": "aircraft",
+    "query": "SELECT Aircraft FROM aircraft WHERE Aircraft_ID NOT IN (SELECT Winning_Aircraft FROM MATCH)",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 4832,
+    "db_id": "aircraft",
+    "query": "SELECT Aircraft FROM aircraft WHERE Aircraft_ID NOT IN (SELECT Winning_Aircraft FROM MATCH)",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 4833,
+    "db_id": "aircraft",
+    "query": "SELECT T1.Aircraft FROM aircraft AS T1 JOIN airport_aircraft AS T2 ON T1.Aircraft_ID  =  T2.Aircraft_ID JOIN airport AS T3 ON T2.Airport_ID  =  T3.Airport_ID WHERE T3.Airport_Name  =  \"London Heathrow\" INTERSECT SELECT T1.Aircraft FROM aircraft AS T1 JOIN airport_aircraft AS T2 ON T1.Aircraft_ID  =  T2.Aircraft_ID JOIN airport AS T3 ON T2.Airport_ID  =  T3.Airport_ID WHERE T3.Airport_Name  =  \"London Gatwick\"",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 4834,
+    "db_id": "aircraft",
+    "query": "SELECT T1.Aircraft FROM aircraft AS T1 JOIN airport_aircraft AS T2 ON T1.Aircraft_ID  =  T2.Aircraft_ID JOIN airport AS T3 ON T2.Airport_ID  =  T3.Airport_ID WHERE T3.Airport_Name  =  \"London Heathrow\" INTERSECT SELECT T1.Aircraft FROM aircraft AS T1 JOIN airport_aircraft AS T2 ON T1.Aircraft_ID  =  T2.Aircraft_ID JOIN airport AS T3 ON T2.Airport_ID  =  T3.Airport_ID WHERE T3.Airport_Name  =  \"London Gatwick\"",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 4892,
+    "db_id": "school_player",
+    "query": "SELECT LOCATION FROM school WHERE School_ID NOT IN (SELECT School_ID FROM Player)",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 4893,
+    "db_id": "school_player",
+    "query": "SELECT LOCATION FROM school WHERE School_ID NOT IN (SELECT School_ID FROM Player)",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 4918,
+    "db_id": "store_product",
+    "query": "SELECT t1.store_name FROM store AS t1 JOIN store_district AS t2 ON t1.store_id  =  t2.store_id WHERE district_id  =  (SELECT district_id FROM district ORDER BY city_population DESC LIMIT 1)",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 4919,
+    "db_id": "store_product",
+    "query": "SELECT t1.store_name FROM store AS t1 JOIN store_district AS t2 ON t1.store_id  =  t2.store_id WHERE district_id  =  (SELECT district_id FROM district ORDER BY city_population DESC LIMIT 1)",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 5084,
+    "db_id": "device",
+    "query": "SELECT LOCATION FROM shop WHERE Open_Year  >  2012 INTERSECT SELECT LOCATION FROM shop WHERE Open_Year  <  2008",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 5085,
+    "db_id": "device",
+    "query": "SELECT LOCATION FROM shop WHERE Open_Year  >  2012 INTERSECT SELECT LOCATION FROM shop WHERE Open_Year  <  2008",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 5174,
+    "db_id": "music_2",
+    "query": "SELECT DISTINCT label FROM Albums",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 5175,
+    "db_id": "music_2",
+    "query": "SELECT DISTINCT label FROM Albums",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 5176,
+    "db_id": "music_2",
+    "query": "SELECT * FROM Albums WHERE YEAR  =  2012",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 5177,
+    "db_id": "music_2",
+    "query": "SELECT * FROM Albums WHERE YEAR  =  2012",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 5178,
+    "db_id": "music_2",
+    "query": "SELECT DISTINCT T1.stageposition FROM Performance AS T1 JOIN Band AS T2 ON T1.bandmate  =  T2.id WHERE Firstname  =  \"Solveig\"",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 5179,
+    "db_id": "music_2",
+    "query": "SELECT DISTINCT T1.stageposition FROM Performance AS T1 JOIN Band AS T2 ON T1.bandmate  =  T2.id WHERE Firstname  =  \"Solveig\"",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 5182,
+    "db_id": "music_2",
+    "query": "SELECT T3.Title FROM Performance AS T1 JOIN Band AS T2 ON T1.bandmate  =  T2.id JOIN Songs AS T3 ON T3.SongId  =  T1.SongId WHERE T2.Lastname  =  \"Heilo\"",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 5183,
+    "db_id": "music_2",
+    "query": "SELECT T3.Title FROM Performance AS T1 JOIN Band AS T2 ON T1.bandmate  =  T2.id JOIN Songs AS T3 ON T3.SongId  =  T1.SongId WHERE T2.Lastname  =  \"Heilo\"",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 5186,
+    "db_id": "music_2",
+    "query": "SELECT T3.Title FROM Performance AS T1 JOIN Band AS T2 ON T1.bandmate  =  T2.id JOIN Songs AS T3 ON T3.SongId  =  T1.SongId WHERE T2.firstname  =  \"Marianne\"",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 5187,
+    "db_id": "music_2",
+    "query": "SELECT T3.Title FROM Performance AS T1 JOIN Band AS T2 ON T1.bandmate  =  T2.id JOIN Songs AS T3 ON T3.SongId  =  T1.SongId WHERE T2.firstname  =  \"Marianne\"",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 5188,
+    "db_id": "music_2",
+    "query": "SELECT T2.firstname ,  T2.lastname FROM Performance AS T1 JOIN Band AS T2 ON T1.bandmate  =  T2.id JOIN Songs AS T3 ON T3.SongId  =  T1.SongId WHERE T3.Title  =  \"Badlands\"",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 5189,
+    "db_id": "music_2",
+    "query": "SELECT T2.firstname ,  T2.lastname FROM Performance AS T1 JOIN Band AS T2 ON T1.bandmate  =  T2.id JOIN Songs AS T3 ON T3.SongId  =  T1.SongId WHERE T3.Title  =  \"Badlands\"",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 5190,
+    "db_id": "music_2",
+    "query": "SELECT T2.firstname ,  T2.lastname FROM Performance AS T1 JOIN Band AS T2 ON T1.bandmate  =  T2.id JOIN Songs AS T3 ON T3.SongId  =  T1.SongId WHERE T3.Title  =  \"Badlands\" AND T1.StagePosition  =  \"back\"",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 5191,
+    "db_id": "music_2",
+    "query": "SELECT T2.firstname ,  T2.lastname FROM Performance AS T1 JOIN Band AS T2 ON T1.bandmate  =  T2.id JOIN Songs AS T3 ON T3.SongId  =  T1.SongId WHERE T3.Title  =  \"Badlands\" AND T1.StagePosition  =  \"back\"",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 5194,
+    "db_id": "music_2",
+    "query": "SELECT label FROM albums GROUP BY label ORDER BY count(*) DESC LIMIT 1",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 5195,
+    "db_id": "music_2",
+    "query": "SELECT label FROM albums GROUP BY label ORDER BY count(*) DESC LIMIT 1",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 5196,
+    "db_id": "music_2",
+    "query": "SELECT T2.lastname FROM Performance AS T1 JOIN Band AS T2 ON T1.bandmate  =  T2.id JOIN Songs AS T3 ON T3.SongId  =  T1.SongId GROUP BY lastname ORDER BY count(*) DESC LIMIT 1",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 5197,
+    "db_id": "music_2",
+    "query": "SELECT T2.lastname FROM Performance AS T1 JOIN Band AS T2 ON T1.bandmate  =  T2.id JOIN Songs AS T3 ON T3.SongId  =  T1.SongId GROUP BY lastname ORDER BY count(*) DESC LIMIT 1",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 5198,
+    "db_id": "music_2",
+    "query": "SELECT T2.lastname FROM Performance AS T1 JOIN Band AS T2 ON T1.bandmate  =  T2.id WHERE stageposition  =  \"back\" GROUP BY lastname ORDER BY count(*) DESC LIMIT 1",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 5199,
+    "db_id": "music_2",
+    "query": "SELECT T2.lastname FROM Performance AS T1 JOIN Band AS T2 ON T1.bandmate  =  T2.id WHERE stageposition  =  \"back\" GROUP BY lastname ORDER BY count(*) DESC LIMIT 1",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 5200,
+    "db_id": "music_2",
+    "query": "SELECT title FROM songs WHERE title LIKE '% the %'",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 5201,
+    "db_id": "music_2",
+    "query": "SELECT title FROM songs WHERE title LIKE '% the %'",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 5202,
+    "db_id": "music_2",
+    "query": "SELECT DISTINCT instrument FROM Instruments",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 5203,
+    "db_id": "music_2",
+    "query": "SELECT DISTINCT instrument FROM Instruments",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 5204,
+    "db_id": "music_2",
+    "query": "SELECT T4.instrument FROM Performance AS T1 JOIN Band AS T2 ON T1.bandmate  =  T2.id JOIN Songs AS T3 ON T3.SongId  =  T1.SongId JOIN Instruments AS T4 ON T4.songid  =  T3.songid AND T4.bandmateid  =  T2.id WHERE T2.lastname  =  \"Heilo\" AND T3.title  =  \"Le Pop\"",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 5205,
+    "db_id": "music_2",
+    "query": "SELECT T4.instrument FROM Performance AS T1 JOIN Band AS T2 ON T1.bandmate  =  T2.id JOIN Songs AS T3 ON T3.SongId  =  T1.SongId JOIN Instruments AS T4 ON T4.songid  =  T3.songid AND T4.bandmateid  =  T2.id WHERE T2.lastname  =  \"Heilo\" AND T3.title  =  \"Le Pop\"",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 5206,
+    "db_id": "music_2",
+    "query": "SELECT instrument FROM instruments GROUP BY instrument ORDER BY count(*) DESC LIMIT 1",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 5207,
+    "db_id": "music_2",
+    "query": "SELECT instrument FROM instruments GROUP BY instrument ORDER BY count(*) DESC LIMIT 1",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 5210,
+    "db_id": "music_2",
+    "query": "SELECT instrument FROM instruments AS T1 JOIN songs AS T2 ON T1.songid  =  T2.songid WHERE title  =  \"Le Pop\"",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 5211,
+    "db_id": "music_2",
+    "query": "SELECT instrument FROM instruments AS T1 JOIN songs AS T2 ON T1.songid  =  T2.songid WHERE title  =  \"Le Pop\"",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 5216,
+    "db_id": "music_2",
+    "query": "SELECT instrument FROM instruments AS T1 JOIN Band AS T2 ON T1.bandmateid  =  T2.id WHERE T2.lastname  =  \"Heilo\"",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 5217,
+    "db_id": "music_2",
+    "query": "SELECT instrument FROM instruments AS T1 JOIN Band AS T2 ON T1.bandmateid  =  T2.id WHERE T2.lastname  =  \"Heilo\"",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 5218,
+    "db_id": "music_2",
+    "query": "SELECT title FROM vocals AS T1 JOIN songs AS T2 ON T1.songid  =  T2.songid GROUP BY T1.songid ORDER BY count(*) DESC LIMIT 1",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 5219,
+    "db_id": "music_2",
+    "query": "SELECT title FROM vocals AS T1 JOIN songs AS T2 ON T1.songid  =  T2.songid GROUP BY T1.songid ORDER BY count(*) DESC LIMIT 1",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 5220,
+    "db_id": "music_2",
+    "query": "SELECT TYPE FROM vocals GROUP BY TYPE ORDER BY count(*) DESC LIMIT 1",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 5221,
+    "db_id": "music_2",
+    "query": "SELECT TYPE FROM vocals GROUP BY TYPE ORDER BY count(*) DESC LIMIT 1",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 5222,
+    "db_id": "music_2",
+    "query": "SELECT TYPE FROM vocals AS T1 JOIN band AS T2 ON T1.bandmate  =  T2.id WHERE lastname  =  \"Heilo\" GROUP BY TYPE ORDER BY count(*) DESC LIMIT 1",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 5223,
+    "db_id": "music_2",
+    "query": "SELECT TYPE FROM vocals AS T1 JOIN band AS T2 ON T1.bandmate  =  T2.id WHERE lastname  =  \"Heilo\" GROUP BY TYPE ORDER BY count(*) DESC LIMIT 1",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 5224,
+    "db_id": "music_2",
+    "query": "SELECT TYPE FROM vocals AS T1 JOIN songs AS T2 ON T1.songid  =  T2.songid WHERE title  =  \"Le Pop\"",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 5225,
+    "db_id": "music_2",
+    "query": "SELECT TYPE FROM vocals AS T1 JOIN songs AS T2 ON T1.songid  =  T2.songid WHERE title  =  \"Le Pop\"",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 5230,
+    "db_id": "music_2",
+    "query": "SELECT TYPE FROM vocals AS T1 JOIN songs AS T2 ON T1.songid  =  T2.songid JOIN band AS T3 ON T1.bandmate  =  T3.id WHERE T3.firstname  =  \"Solveig\" AND T2.title  =  \"A Bar In Amsterdam\"",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 5231,
+    "db_id": "music_2",
+    "query": "SELECT TYPE FROM vocals AS T1 JOIN songs AS T2 ON T1.songid  =  T2.songid JOIN band AS T3 ON T1.bandmate  =  T3.id WHERE T3.firstname  =  \"Solveig\" AND T2.title  =  \"A Bar In Amsterdam\"",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 5232,
+    "db_id": "music_2",
+    "query": "SELECT DISTINCT title FROM vocals AS t1 JOIN songs AS t2 ON t1.songid  =  t2.songid EXCEPT SELECT t2.title FROM vocals AS t1 JOIN songs AS t2 ON t1.songid  =  t2.songid WHERE TYPE  =  \"lead\"",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 5233,
+    "db_id": "music_2",
+    "query": "SELECT DISTINCT title FROM vocals AS t1 JOIN songs AS t2 ON t1.songid  =  t2.songid EXCEPT SELECT t2.title FROM vocals AS t1 JOIN songs AS t2 ON t1.songid  =  t2.songid WHERE TYPE  =  \"lead\"",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 5234,
+    "db_id": "music_2",
+    "query": "SELECT DISTINCT TYPE FROM vocals",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 5235,
+    "db_id": "music_2",
+    "query": "SELECT DISTINCT TYPE FROM vocals",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 5236,
+    "db_id": "music_2",
+    "query": "SELECT * FROM Albums WHERE YEAR  =  2010",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 5237,
+    "db_id": "music_2",
+    "query": "SELECT * FROM Albums WHERE YEAR  =  2010",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 5238,
+    "db_id": "music_2",
+    "query": "SELECT T2.firstname ,  T2.lastname FROM Performance AS T1 JOIN Band AS T2 ON T1.bandmate  =  T2.id JOIN Songs AS T3 ON T3.SongId  =  T1.SongId WHERE T3.Title  =  \"Le Pop\"",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 5239,
+    "db_id": "music_2",
+    "query": "SELECT T2.firstname ,  T2.lastname FROM Performance AS T1 JOIN Band AS T2 ON T1.bandmate  =  T2.id JOIN Songs AS T3 ON T3.SongId  =  T1.SongId WHERE T3.Title  =  \"Le Pop\"",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 5240,
+    "db_id": "music_2",
+    "query": "SELECT T2.lastname FROM Performance AS T1 JOIN Band AS T2 ON T1.bandmate  =  T2.id JOIN Songs AS T3 ON T3.SongId  =  T1.SongId GROUP BY lastname ORDER BY count(*) DESC LIMIT 1",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 5241,
+    "db_id": "music_2",
+    "query": "SELECT T2.lastname FROM Performance AS T1 JOIN Band AS T2 ON T1.bandmate  =  T2.id JOIN Songs AS T3 ON T3.SongId  =  T1.SongId GROUP BY lastname ORDER BY count(*) DESC LIMIT 1",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 5242,
+    "db_id": "music_2",
+    "query": "SELECT T4.instrument FROM Performance AS T1 JOIN Band AS T2 ON T1.bandmate  =  T2.id JOIN Songs AS T3 ON T3.SongId  =  T1.SongId JOIN Instruments AS T4 ON T4.songid  =  T3.songid AND T4.bandmateid  =  T2.id WHERE T2.lastname  =  \"Heilo\" AND T3.title  =  \"Badlands\"",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 5243,
+    "db_id": "music_2",
+    "query": "SELECT T4.instrument FROM Performance AS T1 JOIN Band AS T2 ON T1.bandmate  =  T2.id JOIN Songs AS T3 ON T3.SongId  =  T1.SongId JOIN Instruments AS T4 ON T4.songid  =  T3.songid AND T4.bandmateid  =  T2.id WHERE T2.lastname  =  \"Heilo\" AND T3.title  =  \"Badlands\"",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 5246,
+    "db_id": "music_2",
+    "query": "SELECT TYPE FROM vocals AS T1 JOIN songs AS T2 ON T1.songid  =  T2.songid WHERE title  =  \"Badlands\"",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 5247,
+    "db_id": "music_2",
+    "query": "SELECT TYPE FROM vocals AS T1 JOIN songs AS T2 ON T1.songid  =  T2.songid WHERE title  =  \"Badlands\"",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 5252,
+    "db_id": "music_2",
+    "query": "SELECT DISTINCT title FROM vocals AS t1 JOIN songs AS t2 ON t1.songid  =  t2.songid EXCEPT SELECT t2.title FROM vocals AS t1 JOIN songs AS t2 ON t1.songid  =  t2.songid WHERE TYPE  =  \"back\"",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 5253,
+    "db_id": "music_2",
+    "query": "SELECT DISTINCT title FROM vocals AS t1 JOIN songs AS t2 ON t1.songid  =  t2.songid EXCEPT SELECT t2.title FROM vocals AS t1 JOIN songs AS t2 ON t1.songid  =  t2.songid WHERE TYPE  =  \"back\"",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 5254,
+    "db_id": "music_2",
+    "query": "SELECT TYPE FROM vocals AS T1 JOIN band AS T2 ON T1.bandmate  =  T2.id WHERE firstname  =  \"Solveig\" GROUP BY TYPE ORDER BY count(*) DESC LIMIT 1",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 5255,
+    "db_id": "music_2",
+    "query": "SELECT TYPE FROM vocals AS T1 JOIN band AS T2 ON T1.bandmate  =  T2.id WHERE firstname  =  \"Solveig\" GROUP BY TYPE ORDER BY count(*) DESC LIMIT 1",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 5256,
+    "db_id": "music_2",
+    "query": "SELECT TYPE FROM vocals AS T1 JOIN songs AS T2 ON T1.songid  =  T2.songid JOIN band AS T3 ON T1.bandmate  =  T3.id WHERE T3.lastname  =  \"Heilo\" AND T2.title  =  \"Der Kapitan\"",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 5257,
+    "db_id": "music_2",
+    "query": "SELECT TYPE FROM vocals AS T1 JOIN songs AS T2 ON T1.songid  =  T2.songid JOIN band AS T3 ON T1.bandmate  =  T3.id WHERE T3.lastname  =  \"Heilo\" AND T2.title  =  \"Der Kapitan\"",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 5258,
+    "db_id": "music_2",
+    "query": "SELECT t2.firstname FROM Performance AS t1 JOIN Band AS t2 ON t1.bandmate  =  t2.id JOIN Songs AS T3 ON T3.SongId  =  T1.SongId GROUP BY firstname ORDER BY count(*) DESC LIMIT 1",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 5259,
+    "db_id": "music_2",
+    "query": "SELECT t2.firstname FROM Performance AS t1 JOIN Band AS t2 ON t1.bandmate  =  t2.id JOIN Songs AS T3 ON T3.SongId  =  T1.SongId GROUP BY firstname ORDER BY count(*) DESC LIMIT 1",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 5260,
+    "db_id": "music_2",
+    "query": "SELECT TYPE FROM vocals AS T1 JOIN band AS T2 ON T1.bandmate  =  T2.id WHERE firstname  =  \"Marianne\" GROUP BY TYPE ORDER BY count(*) DESC LIMIT 1",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 5261,
+    "db_id": "music_2",
+    "query": "SELECT TYPE FROM vocals AS T1 JOIN band AS T2 ON T1.bandmate  =  T2.id WHERE firstname  =  \"Marianne\" GROUP BY TYPE ORDER BY count(*) DESC LIMIT 1",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 5262,
+    "db_id": "music_2",
+    "query": "SELECT T2.firstname ,  T2.lastname FROM Performance AS T1 JOIN Band AS T2 ON T1.bandmate  =  T2.id JOIN Songs AS T3 ON T3.SongId  =  T1.SongId WHERE T3.Title  =  \"Der Kapitan\" AND T1.StagePosition  =  \"back\"",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 5263,
+    "db_id": "music_2",
+    "query": "SELECT T2.firstname ,  T2.lastname FROM Performance AS T1 JOIN Band AS T2 ON T1.bandmate  =  T2.id JOIN Songs AS T3 ON T3.SongId  =  T1.SongId WHERE T3.Title  =  \"Der Kapitan\" AND T1.StagePosition  =  \"back\"",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 5264,
+    "db_id": "music_2",
+    "query": "SELECT DISTINCT title FROM vocals AS t1 JOIN songs AS t2 ON t1.songid  =  t2.songid EXCEPT SELECT t2.title FROM vocals AS t1 JOIN songs AS t2 ON t1.songid  =  t2.songid WHERE TYPE  =  \"back\"",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 5265,
+    "db_id": "music_2",
+    "query": "SELECT DISTINCT title FROM vocals AS t1 JOIN songs AS t2 ON t1.songid  =  t2.songid EXCEPT SELECT t2.title FROM vocals AS t1 JOIN songs AS t2 ON t1.songid  =  t2.songid WHERE TYPE  =  \"back\"",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 5266,
+    "db_id": "music_2",
+    "query": "SELECT T3.title FROM albums AS T1 JOIN tracklists AS T2 ON T1.aid  =  T2.albumid JOIN songs AS T3 ON T2.songid  =  T3.songid WHERE T1.title  =  \"A Kiss Before You Go: Live in Hamburg\"",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 5267,
+    "db_id": "music_2",
+    "query": "SELECT T3.title FROM albums AS T1 JOIN tracklists AS T2 ON T1.aid  =  T2.albumid JOIN songs AS T3 ON T2.songid  =  T3.songid WHERE T1.title  =  \"A Kiss Before You Go: Live in Hamburg\"",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 5268,
+    "db_id": "music_2",
+    "query": "SELECT T3.title FROM albums AS T1 JOIN tracklists AS T2 ON T1.aid  =  T2.albumid JOIN songs AS T3 ON T2.songid  =  T3.songid WHERE t1.label  =  \"Universal Music Group\"",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 5269,
+    "db_id": "music_2",
+    "query": "SELECT T3.title FROM albums AS T1 JOIN tracklists AS T2 ON T1.aid  =  T2.albumid JOIN songs AS T3 ON T2.songid  =  T3.songid WHERE t1.label  =  \"Universal Music Group\"",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 5294,
+    "db_id": "manufactory_1",
+    "query": "SELECT T1.name FROM products AS T1 JOIN manufacturers AS T2 ON T1.Manufacturer  =  T2.code WHERE T2.name  =  'Creative Labs' INTERSECT SELECT T1.name FROM products AS T1 JOIN manufacturers AS T2 ON T1.Manufacturer  =  T2.code WHERE T2.name  =  'Sony'",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 5295,
+    "db_id": "manufactory_1",
+    "query": "SELECT T1.name FROM products AS T1 JOIN manufacturers AS T2 ON T1.Manufacturer  =  T2.code WHERE T2.name  =  'Creative Labs' INTERSECT SELECT T1.name FROM products AS T1 JOIN manufacturers AS T2 ON T1.Manufacturer  =  T2.code WHERE T2.name  =  'Sony'",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 5394,
+    "db_id": "tracking_software_problems",
+    "query": "SELECT T1.problem_id FROM problems AS T1 JOIN product AS T2 ON T1.product_id = T2.product_id WHERE T2.product_name = \"voluptatem\" AND T1.date_problem_reported > \"1995\"",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 5395,
+    "db_id": "tracking_software_problems",
+    "query": "SELECT T1.problem_id FROM problems AS T1 JOIN product AS T2 ON T1.product_id = T2.product_id WHERE T2.product_name = \"voluptatem\" AND T1.date_problem_reported > \"1995\"",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 5396,
+    "db_id": "tracking_software_problems",
+    "query": "SELECT T3.staff_first_name ,  T3.staff_last_name FROM problems AS T1 JOIN product AS T2 JOIN staff AS T3 ON T1.product_id = T2.product_id AND T1.reported_by_staff_id = T3.staff_id WHERE T2.product_name = \"rem\" EXCEPT SELECT T3.staff_first_name ,  T3.staff_last_name FROM problems AS T1 JOIN product AS T2 JOIN staff AS T3 ON T1.product_id = T2.product_id AND T1.reported_by_staff_id = T3.staff_id WHERE T2.product_name = \"aut\"",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 5397,
+    "db_id": "tracking_software_problems",
+    "query": "SELECT T3.staff_first_name ,  T3.staff_last_name FROM problems AS T1 JOIN product AS T2 JOIN staff AS T3 ON T1.product_id = T2.product_id AND T1.reported_by_staff_id = T3.staff_id WHERE T2.product_name = \"rem\" EXCEPT SELECT T3.staff_first_name ,  T3.staff_last_name FROM problems AS T1 JOIN product AS T2 JOIN staff AS T3 ON T1.product_id = T2.product_id AND T1.reported_by_staff_id = T3.staff_id WHERE T2.product_name = \"aut\"",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 5434,
+    "db_id": "shop_membership",
+    "query": "SELECT city FROM branch EXCEPT SELECT city FROM branch WHERE membership_amount  >  100",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 5435,
+    "db_id": "shop_membership",
+    "query": "SELECT city FROM branch EXCEPT SELECT city FROM branch WHERE membership_amount  >  100",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 5440,
+    "db_id": "shop_membership",
+    "query": "SELECT T2.name FROM membership_register_branch AS T1 JOIN branch AS T2 ON T1.branch_id  =  T2.branch_id JOIN member AS T3 ON T1.member_id  =  T3.member_id WHERE T3.Hometown  =  'Louisville ,  Kentucky' INTERSECT SELECT T2.name FROM membership_register_branch AS T1 JOIN branch AS T2 ON T1.branch_id  =  T2.branch_id JOIN member AS T3 ON T1.member_id  =  T3.member_id WHERE T3.Hometown  =  'Hiram ,  Georgia'",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 5441,
+    "db_id": "shop_membership",
+    "query": "SELECT T2.name FROM membership_register_branch AS T1 JOIN branch AS T2 ON T1.branch_id  =  T2.branch_id JOIN member AS T3 ON T1.member_id  =  T3.member_id WHERE T3.Hometown  =  'Louisville ,  Kentucky' INTERSECT SELECT T2.name FROM membership_register_branch AS T1 JOIN branch AS T2 ON T1.branch_id  =  T2.branch_id JOIN member AS T3 ON T1.member_id  =  T3.member_id WHERE T3.Hometown  =  'Hiram ,  Georgia'",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 5692,
+    "db_id": "dorm_1",
+    "query": "SELECT dorm_name FROM dorm WHERE dormid NOT IN (SELECT dormid FROM has_amenity)",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 5693,
+    "db_id": "dorm_1",
+    "query": "SELECT dorm_name FROM dorm WHERE dormid NOT IN (SELECT dormid FROM has_amenity)",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 5790,
+    "db_id": "customer_complaints",
+    "query": "SELECT product_price FROM products WHERE product_id NOT IN (SELECT product_id FROM complaints)",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 5791,
+    "db_id": "customer_complaints",
+    "query": "SELECT product_price FROM products WHERE product_id NOT IN (SELECT product_id FROM complaints)",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 5830,
+    "db_id": "workshop_paper",
+    "query": "SELECT College FROM submission WHERE Scores  >  90 INTERSECT SELECT College FROM submission WHERE Scores  <  80",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 5831,
+    "db_id": "workshop_paper",
+    "query": "SELECT College FROM submission WHERE Scores  >  90 INTERSECT SELECT College FROM submission WHERE Scores  <  80",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 6051,
+    "db_id": "game_1",
+    "query": "SELECT fname ,  age FROM Student WHERE StuID IN (SELECT StuID FROM Sportsinfo WHERE SportName  =  \"Football\" INTERSECT SELECT StuID FROM Sportsinfo WHERE SportName  =  \"Lacrosse\")",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 6052,
+    "db_id": "game_1",
+    "query": "SELECT fname ,  age FROM Student WHERE StuID IN (SELECT StuID FROM Sportsinfo WHERE SportName  =  \"Football\" INTERSECT SELECT StuID FROM Sportsinfo WHERE SportName  =  \"Lacrosse\")",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 6053,
+    "db_id": "game_1",
+    "query": "SELECT lname ,  sex FROM Student WHERE StuID IN (SELECT T1.StuID FROM Plays_games AS T1 JOIN Video_games AS T2 ON T1.GameID  =  T2.GameID WHERE T2.Gname  =  \"Call of Destiny\" INTERSECT SELECT T1.StuID FROM Plays_games AS T1 JOIN Video_games AS T2 ON T1.GameID  =  T2.GameID WHERE T2.Gname  =  \"Works of Widenius\")",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 6054,
+    "db_id": "game_1",
+    "query": "SELECT lname ,  sex FROM Student WHERE StuID IN (SELECT T1.StuID FROM Plays_games AS T1 JOIN Video_games AS T2 ON T1.GameID  =  T2.GameID WHERE T2.Gname  =  \"Call of Destiny\" INTERSECT SELECT T1.StuID FROM Plays_games AS T1 JOIN Video_games AS T2 ON T1.GameID  =  T2.GameID WHERE T2.Gname  =  \"Works of Widenius\")",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 6465,
+    "db_id": "cre_Docs_and_Epenses",
+    "query": "SELECT T1.document_date FROM Documents AS T1 JOIN Documents_with_Expenses AS T2 ON T1.document_id  =  T2.document_id WHERE T2.budget_type_code  =  'GV' INTERSECT SELECT T1.document_date FROM Documents AS T1 JOIN Documents_with_Expenses AS T2 ON T1.document_id  =  T2.document_id WHERE T2.budget_type_code  =  'SF'",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 6466,
+    "db_id": "cre_Docs_and_Epenses",
+    "query": "SELECT T1.document_date FROM Documents AS T1 JOIN Documents_with_Expenses AS T2 ON T1.document_id  =  T2.document_id WHERE T2.budget_type_code  =  'GV' INTERSECT SELECT T1.document_date FROM Documents AS T1 JOIN Documents_with_Expenses AS T2 ON T1.document_id  =  T2.document_id WHERE T2.budget_type_code  =  'SF'",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 6491,
+    "db_id": "scientist_1",
+    "query": "SELECT T3.name FROM assignedto AS T1 JOIN projects AS T2 ON T1.project  =  T2.code JOIN scientists AS T3 ON T1.scientist  =  T3.SSN WHERE T2.name  =  'Matter of Time' INTERSECT SELECT T3.name FROM assignedto AS T1 JOIN projects AS T2 ON T1.project  =  T2.code JOIN scientists AS T3 ON T1.scientist  =  T3.SSN WHERE T2.name  =  'A Puzzling Parallax'",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 6492,
+    "db_id": "scientist_1",
+    "query": "SELECT T3.name FROM assignedto AS T1 JOIN projects AS T2 ON T1.project  =  T2.code JOIN scientists AS T3 ON T1.scientist  =  T3.SSN WHERE T2.name  =  'Matter of Time' INTERSECT SELECT T3.name FROM assignedto AS T1 JOIN projects AS T2 ON T1.project  =  T2.code JOIN scientists AS T3 ON T1.scientist  =  T3.SSN WHERE T2.name  =  'A Puzzling Parallax'",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 6501,
+    "db_id": "scientist_1",
+    "query": "SELECT T3.ssn ,  T3.name FROM assignedto AS T1 JOIN projects AS T2 ON T1.project  =  T2.code JOIN scientists AS T3 ON T1.scientist  =  T3.SSN WHERE T2.hours  =  (SELECT max(hours) FROM projects)",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 6502,
+    "db_id": "scientist_1",
+    "query": "SELECT T3.ssn ,  T3.name FROM assignedto AS T1 JOIN projects AS T2 ON T1.project  =  T2.code JOIN scientists AS T3 ON T1.scientist  =  T3.SSN WHERE T2.hours  =  (SELECT max(hours) FROM projects)",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 6507,
+    "db_id": "scientist_1",
+    "query": "SELECT Name FROM scientists WHERE ssn NOT IN (SELECT scientist FROM AssignedTo)",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 6508,
+    "db_id": "scientist_1",
+    "query": "SELECT Name FROM scientists WHERE ssn NOT IN (SELECT scientist FROM AssignedTo)",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 6515,
+    "db_id": "scientist_1",
+    "query": "SELECT T2.name ,  T3.name FROM assignedto AS T1 JOIN projects AS T2 ON T1.project  =  T2.code JOIN scientists AS T3 ON T1.scientist  =  T3.SSN WHERE T2.hours  =  (SELECT min(hours) FROM projects)",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 6516,
+    "db_id": "scientist_1",
+    "query": "SELECT T2.name ,  T3.name FROM assignedto AS T1 JOIN projects AS T2 ON T1.project  =  T2.code JOIN scientists AS T3 ON T1.scientist  =  T3.SSN WHERE T2.hours  =  (SELECT min(hours) FROM projects)",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 6980,
+    "db_id": "culture_company",
+    "query": "SELECT publisher FROM book_club EXCEPT SELECT publisher FROM book_club WHERE YEAR  =  1989",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 6981,
+    "db_id": "culture_company",
+    "query": "SELECT publisher FROM book_club EXCEPT SELECT publisher FROM book_club WHERE YEAR  =  1989",
+    "outcome": "wrong_result",
+    "error": null
+  }
+]

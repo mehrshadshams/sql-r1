@@ -1,0 +1,345 @@
+[
+  {
+    "id": 14,
+    "db_id": "concert_singer",
+    "query": "SELECT LOCATION ,  name FROM stadium WHERE capacity BETWEEN 5000 AND 10000",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 15,
+    "db_id": "concert_singer",
+    "query": "SELECT LOCATION ,  name FROM stadium WHERE capacity BETWEEN 5000 AND 10000",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 59,
+    "db_id": "pets_1",
+    "query": "select t1.fname from student as t1 join has_pet as t2 on t1.stuid  =  t2.stuid join pets as t3 on t3.petid  =  t2.petid where t3.pettype  =  'cat' intersect select t1.fname from student as t1 join has_pet as t2 on t1.stuid  =  t2.stuid join pets as t3 on t3.petid  =  t2.petid where t3.pettype  =  'dog'",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 60,
+    "db_id": "pets_1",
+    "query": "SELECT T1.Fname FROM student AS T1 JOIN has_pet AS T2 ON T1.stuid  =  T2.stuid JOIN pets AS T3 ON T3.petid  =  T2.petid WHERE T3.pettype  =  'cat' INTERSECT SELECT T1.Fname FROM student AS T1 JOIN has_pet AS T2 ON T1.stuid  =  T2.stuid JOIN pets AS T3 ON T3.petid  =  T2.petid WHERE T3.pettype  =  'dog'",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 185,
+    "db_id": "flight_2",
+    "query": "SELECT AirportCode ,  AirportName FROM AIRPORTS WHERE city  =  \"Anthony\"",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 186,
+    "db_id": "flight_2",
+    "query": "SELECT AirportCode ,  AirportName FROM AIRPORTS WHERE city  =  \"Anthony\"",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 197,
+    "db_id": "flight_2",
+    "query": "SELECT City ,  Country FROM AIRPORTS WHERE AirportName  =  \"Alton\"",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 198,
+    "db_id": "flight_2",
+    "query": "SELECT City ,  Country FROM AIRPORTS WHERE AirportName  =  \"Alton\"",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 201,
+    "db_id": "flight_2",
+    "query": "SELECT AirportName FROM AIRPORTS WHERE City = \"Aberdeen\"",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 202,
+    "db_id": "flight_2",
+    "query": "SELECT AirportName FROM AIRPORTS WHERE City = \"Aberdeen\"",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 221,
+    "db_id": "flight_2",
+    "query": "SELECT T1.City FROM AIRPORTS AS T1 JOIN FLIGHTS AS T2 ON T1.AirportCode  =  T2.DestAirport GROUP BY T1.City ORDER BY count(*) DESC LIMIT 1",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 222,
+    "db_id": "flight_2",
+    "query": "SELECT T1.City FROM AIRPORTS AS T1 JOIN FLIGHTS AS T2 ON T1.AirportCode  =  T2.DestAirport GROUP BY T1.City ORDER BY count(*) DESC LIMIT 1",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 223,
+    "db_id": "flight_2",
+    "query": "SELECT T1.City FROM AIRPORTS AS T1 JOIN FLIGHTS AS T2 ON T1.AirportCode  =  T2.SourceAirport GROUP BY T1.City ORDER BY count(*) DESC LIMIT 1",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 224,
+    "db_id": "flight_2",
+    "query": "SELECT T1.City FROM AIRPORTS AS T1 JOIN FLIGHTS AS T2 ON T1.AirportCode  =  T2.SourceAirport GROUP BY T1.City ORDER BY count(*) DESC LIMIT 1",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 225,
+    "db_id": "flight_2",
+    "query": "SELECT T1.AirportCode FROM AIRPORTS AS T1 JOIN FLIGHTS AS T2 ON T1.AirportCode  =  T2.DestAirport OR T1.AirportCode  =  T2.SourceAirport GROUP BY T1.AirportCode ORDER BY count(*) DESC LIMIT 1",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 226,
+    "db_id": "flight_2",
+    "query": "SELECT T1.AirportCode FROM AIRPORTS AS T1 JOIN FLIGHTS AS T2 ON T1.AirportCode  =  T2.DestAirport OR T1.AirportCode  =  T2.SourceAirport GROUP BY T1.AirportCode ORDER BY count(*) DESC LIMIT 1",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 227,
+    "db_id": "flight_2",
+    "query": "SELECT T1.AirportCode FROM AIRPORTS AS T1 JOIN FLIGHTS AS T2 ON T1.AirportCode  =  T2.DestAirport OR T1.AirportCode  =  T2.SourceAirport GROUP BY T1.AirportCode ORDER BY count(*) LIMIT 1",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 228,
+    "db_id": "flight_2",
+    "query": "SELECT T1.AirportCode FROM AIRPORTS AS T1 JOIN FLIGHTS AS T2 ON T1.AirportCode  =  T2.DestAirport OR T1.AirportCode  =  T2.SourceAirport GROUP BY T1.AirportCode ORDER BY count(*) LIMIT 1",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 233,
+    "db_id": "flight_2",
+    "query": "SELECT T1.Airline FROM AIRLINES AS T1 JOIN FLIGHTS AS T2 ON T1.uid  =  T2.Airline WHERE T2.SourceAirport  =  \"AHD\"",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 234,
+    "db_id": "flight_2",
+    "query": "SELECT T1.Airline FROM AIRLINES AS T1 JOIN FLIGHTS AS T2 ON T1.uid  =  T2.Airline WHERE T2.SourceAirport  =  \"AHD\"",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 235,
+    "db_id": "flight_2",
+    "query": "SELECT T1.Airline FROM AIRLINES AS T1 JOIN FLIGHTS AS T2 ON T1.uid  =  T2.Airline WHERE T2.DestAirport  =  \"AHD\"",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 236,
+    "db_id": "flight_2",
+    "query": "SELECT T1.Airline FROM AIRLINES AS T1 JOIN FLIGHTS AS T2 ON T1.uid  =  T2.Airline WHERE T2.DestAirport  =  \"AHD\"",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 237,
+    "db_id": "flight_2",
+    "query": "SELECT T1.Airline FROM AIRLINES AS T1 JOIN FLIGHTS AS T2 ON T1.uid  =  T2.Airline WHERE T2.SourceAirport  =  \"APG\" INTERSECT SELECT T1.Airline FROM AIRLINES AS T1 JOIN FLIGHTS AS T2 ON T1.uid  =  T2.Airline WHERE T2.SourceAirport  =  \"CVO\"",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 238,
+    "db_id": "flight_2",
+    "query": "SELECT T1.Airline FROM AIRLINES AS T1 JOIN FLIGHTS AS T2 ON T1.uid  =  T2.Airline WHERE T2.SourceAirport  =  \"APG\" INTERSECT SELECT T1.Airline FROM AIRLINES AS T1 JOIN FLIGHTS AS T2 ON T1.uid  =  T2.Airline WHERE T2.SourceAirport  =  \"CVO\"",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 239,
+    "db_id": "flight_2",
+    "query": "SELECT T1.Airline FROM AIRLINES AS T1 JOIN FLIGHTS AS T2 ON T1.uid  =  T2.Airline WHERE T2.SourceAirport  =  \"CVO\" EXCEPT SELECT T1.Airline FROM AIRLINES AS T1 JOIN FLIGHTS AS T2 ON T1.uid  =  T2.Airline WHERE T2.SourceAirport  =  \"APG\"",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 240,
+    "db_id": "flight_2",
+    "query": "SELECT T1.Airline FROM AIRLINES AS T1 JOIN FLIGHTS AS T2 ON T1.uid  =  T2.Airline WHERE T2.SourceAirport  =  \"CVO\" EXCEPT SELECT T1.Airline FROM AIRLINES AS T1 JOIN FLIGHTS AS T2 ON T1.uid  =  T2.Airline WHERE T2.SourceAirport  =  \"APG\"",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 247,
+    "db_id": "flight_2",
+    "query": "SELECT FlightNo FROM FLIGHTS WHERE SourceAirport  =  \"APG\"",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 248,
+    "db_id": "flight_2",
+    "query": "SELECT FlightNo FROM FLIGHTS WHERE SourceAirport  =  \"APG\"",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 249,
+    "db_id": "flight_2",
+    "query": "SELECT FlightNo FROM FLIGHTS WHERE DestAirport  =  \"APG\"",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 250,
+    "db_id": "flight_2",
+    "query": "SELECT FlightNo FROM FLIGHTS WHERE DestAirport  =  \"APG\"",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 251,
+    "db_id": "flight_2",
+    "query": "SELECT T1.FlightNo FROM FLIGHTS AS T1 JOIN AIRPORTS AS T2 ON T1.SourceAirport   =  T2.AirportCode WHERE T2.City  =  \"Aberdeen\"",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 252,
+    "db_id": "flight_2",
+    "query": "SELECT T1.FlightNo FROM FLIGHTS AS T1 JOIN AIRPORTS AS T2 ON T1.SourceAirport   =  T2.AirportCode WHERE T2.City  =  \"Aberdeen\"",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 253,
+    "db_id": "flight_2",
+    "query": "SELECT T1.FlightNo FROM FLIGHTS AS T1 JOIN AIRPORTS AS T2 ON T1.DestAirport   =  T2.AirportCode WHERE T2.City  =  \"Aberdeen\"",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 254,
+    "db_id": "flight_2",
+    "query": "SELECT T1.FlightNo FROM FLIGHTS AS T1 JOIN AIRPORTS AS T2 ON T1.DestAirport   =  T2.AirportCode WHERE T2.City  =  \"Aberdeen\"",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 293,
+    "db_id": "employee_hire_evaluation",
+    "query": "SELECT district FROM shop WHERE Number_products  <  3000 INTERSECT SELECT district FROM shop WHERE Number_products  >  10000",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 294,
+    "db_id": "employee_hire_evaluation",
+    "query": "SELECT district FROM shop WHERE Number_products  <  3000 INTERSECT SELECT district FROM shop WHERE Number_products  >  10000",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 397,
+    "db_id": "course_teach",
+    "query": "SELECT Hometown FROM teacher GROUP BY Hometown HAVING COUNT(*)  >=  2",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 398,
+    "db_id": "course_teach",
+    "query": "SELECT Hometown FROM teacher GROUP BY Hometown HAVING COUNT(*)  >=  2",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 554,
+    "db_id": "student_transcripts_tracking",
+    "query": "select cell_mobile_number from students where first_name  =  'timmothy' and last_name  =  'ward'",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 754,
+    "db_id": "world_1",
+    "query": "select t1.name from country as t1 join countrylanguage as t2 on t1.code  =  t2.countrycode where t2.language  =  \"english\" and isofficial  =  \"t\" union select t1.name from country as t1 join countrylanguage as t2 on t1.code  =  t2.countrycode where t2.language  =  \"dutch\" and isofficial  =  \"t\"",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 786,
+    "db_id": "world_1",
+    "query": "select distinct t3.name from country as t1 join countrylanguage as t2 on t1.code  =  t2.countrycode join city as t3 on t1.code  =  t3.countrycode where t2.isofficial  =  't' and t2.language  =  'chinese' and t1.continent  =  \"asia\"",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 808,
+    "db_id": "world_1",
+    "query": "SELECT Name FROM country WHERE continent  =  \"Europe\" AND Population  =  \"80000\"",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 809,
+    "db_id": "world_1",
+    "query": "SELECT Name FROM country WHERE continent  =  \"Europe\" AND Population  =  \"80000\"",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 842,
+    "db_id": "orchestra",
+    "query": "SELECT T1.Name FROM conductor AS T1 JOIN orchestra AS T2 ON T1.Conductor_ID  =  T2.Conductor_ID GROUP BY T2.Conductor_ID HAVING COUNT(*)  >  1",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 843,
+    "db_id": "orchestra",
+    "query": "SELECT T1.Name FROM conductor AS T1 JOIN orchestra AS T2 ON T1.Conductor_ID  =  T2.Conductor_ID GROUP BY T2.Conductor_ID HAVING COUNT(*)  >  1",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 860,
+    "db_id": "orchestra",
+    "query": "SELECT Year_of_Founded FROM orchestra AS T1 JOIN performance AS T2 ON T1.Orchestra_ID  =  T2.Orchestra_ID GROUP BY T2.Orchestra_ID HAVING COUNT(*)  >  1",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 861,
+    "db_id": "orchestra",
+    "query": "SELECT Year_of_Founded FROM orchestra AS T1 JOIN performance AS T2 ON T1.Orchestra_ID  =  T2.Orchestra_ID GROUP BY T2.Orchestra_ID HAVING COUNT(*)  >  1",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 908,
+    "db_id": "network_1",
+    "query": "SELECT T2.name FROM Likes AS T1 JOIN Highschooler AS T2 ON T1.student_id  =  T2.id GROUP BY T1.student_id HAVING count(*)  >=  2",
+    "outcome": "wrong_result",
+    "error": null
+  },
+  {
+    "id": 909,
+    "db_id": "network_1",
+    "query": "SELECT T2.name FROM Likes AS T1 JOIN Highschooler AS T2 ON T1.student_id  =  T2.id GROUP BY T1.student_id HAVING count(*)  >=  2",
+    "outcome": "wrong_result",
+    "error": null
+  }
+]

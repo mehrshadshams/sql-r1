@@ -123,6 +123,38 @@
       "model_output": "<sql>SELECT Name FROM singer ORDER BY Name</sql>",
       "gold_sql": "SELECT Name FROM singer",
       "expected_reward": 1.0
+    },
+    {
+      "id": "14_first_row_matches_rest_differs",
+      "description": "The first row is identical but later rows differ, so the full results are not equal",
+      "db_id": "concert_singer",
+      "model_output": "<sql>SELECT Name FROM singer WHERE Singer_ID = 1</sql>",
+      "gold_sql": "SELECT Name FROM singer ORDER BY Singer_ID",
+      "expected_reward": 0.3
+    },
+    {
+      "id": "15_limit_1_vs_limit_3",
+      "description": "Same leading rows but the model returns fewer of them than the gold LIMIT 3",
+      "db_id": "concert_singer",
+      "model_output": "<sql>SELECT Name FROM singer ORDER BY Age DESC LIMIT 1</sql>",
+      "gold_sql": "SELECT Name FROM singer ORDER BY Age DESC LIMIT 3",
+      "expected_reward": 0.3
+    },
+    {
+      "id": "16_partial_closing_tag",
+      "description": "A truncated closing tag still yields the SQL, which is scored normally",
+      "db_id": "concert_singer",
+      "model_output": "<sql>SELECT count(*) FROM singer</sql",
+      "gold_sql": "SELECT count(*) FROM singer",
+      "expected_reward": 1.0
+    },
+    {
+      "id": "17_missing_closing_tag",
+      "description": "No closing tag at all (generation hit the token cap) still yields the SQL",
+      "db_id": "concert_singer",
+      "model_output": "<sql>SELECT count(*) FROM singer",
+      "gold_sql": "SELECT count(*) FROM singer",
+      "expected_reward": 1.0
     }
   ]
 }

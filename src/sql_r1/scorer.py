@@ -4,6 +4,7 @@ import concurrent
 import json
 import logging
 import random
+import re
 import sqlite3
 import time
 from contextlib import closing
@@ -14,7 +15,8 @@ from contextlib import contextmanager
 
 import torch
 import pandas as pd
-from peft import LoraConfig, TaskType, get_peft_model
+from peft import LoraConfig, TaskType, get_peft_model, set_peft_model_state_dict
+from safetensors.torch import load_file
 from transformers import AutoModelForCausalLM, AutoTokenizer, GenerationConfig
 
 import wandb
@@ -32,6 +34,17 @@ SEED = 42
 TIMEOUT = 1
 MAX_RESULTS = 10000
 MICRO_BATCH = 4  # sequences per forward/backward pass; lower to 2 if still out of memory
+MAX_NEW_TOKENS = 256
+TEMPERATURE = 1.0
+GROUP_SIZE = 8  # sampled answers per question
+LORA_R = 16
+LORA_ALPHA = 32
+PROMPT_TEMPLATE_VERSION = "v1"
+EVAL_EVERY = 50  # training steps between evaluations and checkpoints
+OUTCOMES = ("format_error", "ground_truth_error", "sql_error", "wrong_result", "correct_result")
+
+# Tolerates a truncated closing tag ("</sql") and a missing one (generation hit the token cap).
+_SQL_BLOCK = re.compile(r"<sql>(.*?)(?:</sql>?|$)", re.DOTALL)
 
 
 
@@ -87,9 +100,9 @@ class Scorer:
         lr: float = 1e-5,
     ) -> None:
         self.total = 0
-        self.mean_reward = 0.0
 
         self.model_id = model_id
+        self.lr = lr
         self.root_path = root_path
         self.timeout = timeout
         self.max_results = max_results
@@ -114,11 +127,15 @@ class Scorer:
             device_map="auto",
         )
         peft_config = LoraConfig(
-            r=16,
-            lora_alpha=32,
+            r=LORA_R,
+            lora_alpha=LORA_ALPHA,
             task_type=TaskType.CAUSAL_LM,
         )
         self._model = get_peft_model(model, peft_config)
+        # peft stores the matched module names once the adapters are injected
+        self.lora_targets = sorted(
+            {name.split(".")[-1] for name in self._model.peft_config["default"].target_modules}
+        )
         if not self.training:
             self._model.eval()
         else:
@@ -131,7 +148,7 @@ class Scorer:
         Scorer._logger.info("Initialized Scorer with model_id=%s, device=%s", self.model_id, self._model.device)
 
         COMMON = dict(
-            max_new_tokens=256,
+            max_new_tokens=MAX_NEW_TOKENS,
             repetition_penalty=1.0,
             pad_token_id=self._tokenizer.pad_token_id,
             eos_token_id=self._tokenizer.eos_token_id,
@@ -139,10 +156,30 @@ class Scorer:
         )
 
         self.GREEDY = GenerationConfig(do_sample=False, num_return_sequences=1,
-                                temperature=1.0, top_p=1.0, top_k=0, **COMMON)
+                                temperature=TEMPERATURE, top_p=1.0, top_k=0, **COMMON)
 
-        self.SAMPLED = GenerationConfig(do_sample=True, num_return_sequences=8,
-                                temperature=1.0, top_p=1.0, top_k=0, **COMMON)
+        self.SAMPLED = GenerationConfig(do_sample=True, num_return_sequences=GROUP_SIZE,
+                                temperature=TEMPERATURE, top_p=1.0, top_k=0, **COMMON)
+
+    def run_config(self) -> dict:
+        """Hyperparameters that define a run, for the experiment tracker."""
+        return {
+            "model_id": self.model_id,
+            "lr": self.lr,
+            "group_size": GROUP_SIZE,
+            "train_batch_size": self.train_batch_size,
+            "eval_batch_size": self.eval_batch_size,
+            "micro_batch": MICRO_BATCH,
+            "lora_r": LORA_R,
+            "lora_alpha": LORA_ALPHA,
+            "lora_targets": self.lora_targets,
+            "max_new_tokens": MAX_NEW_TOKENS,
+            "temperature": TEMPERATURE,
+            "prompt_template_version": PROMPT_TEMPLATE_VERSION,
+            "reward_values": self.reward_config,
+            "query_timeout": self.timeout,
+            "seed": SEED,
+        }
 
     def _database_path(self, db_id: str) -> Path:
         return self.root_path / "database" / db_id / f"{db_id}.sqlite"
@@ -155,7 +192,8 @@ class Scorer:
         return self._schema_cache[db_id]
 
     @functools.lru_cache(maxsize=10_000)
-    def execute_query(self, db_id: str, query: str) -> tuple[object, ...] | None:
+    def execute_query(self, db_id: str, query: str) -> tuple[tuple[tuple, ...] | None, str | None]:
+        """Returns (rows, error); rows is None when the query failed. Results are cached, so rows is a tuple."""
         path = self._database_path(db_id)
         with closing(
             sqlite3.connect(f"file:{path}?mode=ro", uri=True, timeout=self.timeout)
@@ -165,19 +203,14 @@ class Scorer:
                     cur = None
                     try:
                         cur = conn.execute(query)
-                        result = cur.fetchmany(self.max_results)
-
-                        if result:
-                            return result
-
-                        return ()
+                        return tuple(cur.fetchmany(self.max_results)), None
                     finally:
-                        self._logger.info(f"Finished executing query {query}, db: {db_id}")
+                        self._logger.debug(f"Finished executing query {query}, db: {db_id}")
                         if cur is not None:
                             cur.close()
-            except sqlite3.Error as e:
-                self._logger.error(f"Error executing query {query}, db: {db_id}: {e}")
-                return None
+            except (sqlite3.Error, ValueError, OverflowError) as e:
+                self._logger.debug(f"Error executing query {query}, db: {db_id}: {e}")
+                return None, f"{type(e).__name__}: {e}"
 
     @staticmethod
     def _normalize(rows):
@@ -190,45 +223,37 @@ class Scorer:
         return Counter(g) == Counter(p)                  # order doesn't
 
     def score_entry(
-        self, db_id: str, ground_truth_query: str, model_response: str | None = None
-    ) -> tuple[float, str]:
-        try:
-            generated_query = (
-                model_response.split("<sql>")[1].split("</sql>")[0].strip()
-            )
-            generated_query = (
-                generated_query.strip().removeprefix("```sql").removesuffix("```")
-            )
-        except IndexError as e:
-            self._logger.error(
-                f"Error extracting SQL query from response {model_response}, db: {db_id}: {e}"
-            )
-            return self.reward_config["NO_SQL"], "format_error"
+        self, db_id: str, ground_truth_query: str, model_response: str
+    ) -> tuple[float, str, str | None]:
+        """Returns (reward, outcome, error message)."""
+        match = _SQL_BLOCK.search(model_response)
+        if match is None:
+            self._logger.debug(f"No <sql> block in response {model_response}, db: {db_id}")
+            return self.reward_config["NO_SQL"], "format_error", "no <sql> block"
 
-        ground_truth_result = self.execute_query(db_id, ground_truth_query)
-
-        if not ground_truth_result:
-            # If the LLM fails to generate a query, return a score of 0.0
-            return self.reward_config["NO_SQL"], "ground_truth_error"
-
+        generated_query = match.group(1).strip().removeprefix("```sql").removesuffix("```").strip()
         if not generated_query:
-            return self.reward_config["NO_SQL"], "format_error"
+            return self.reward_config["NO_SQL"], "format_error", "empty <sql> block"
 
-        generated_result = self.execute_query(db_id, generated_query)
+        ground_truth_result, gold_error = self.execute_query(db_id, ground_truth_query)
+
+        if ground_truth_result is None:
+            # A failing reference query is a data problem, not the model's fault
+            self._logger.error(f"Gold query failed, db: {db_id}, query: {ground_truth_query}: {gold_error}")
+            return self.reward_config["NO_SQL"], "ground_truth_error", gold_error
+
+        generated_result, error = self.execute_query(db_id, generated_query)
         if generated_result is None:
             # If the generated query does not run or times out, return a score of 0.1
-            return self.reward_config["INVALID_SQL"], "sql_error"
+            return self.reward_config["INVALID_SQL"], "sql_error", error
 
         if not generated_result and not ground_truth_result:
             # If both the generated and ground truth queries return no rows, consider it as wrong result
-            return self.reward_config["WRONG_RESULT"], "wrong_result"
+            return self.reward_config["WRONG_RESULT"], "wrong_result", None
 
-        reward = (
-            self.reward_config["CORRECT_RESULT"]
-            if self.results_match(ground_truth_query, ground_truth_result, generated_result)
-            else self.reward_config["WRONG_RESULT"]
-        )
-        return reward, "correct_result" if reward == self.reward_config["CORRECT_RESULT"] else "wrong_result"
+        if self.results_match(ground_truth_query, ground_truth_result, generated_result):
+            return self.reward_config["CORRECT_RESULT"], "correct_result", None
+        return self.reward_config["WRONG_RESULT"], "wrong_result", None
 
     def build_masks(self, sequences, prompt_attention_mask, num_return_sequences, eos_token_ids) -> torch.Tensor:
         """
@@ -324,6 +349,7 @@ class Scorer:
 
         self._logger.info(f"Generated {num_tokens} tokens in {gen_seconds:.2f} seconds")
 
+        score_start = time.perf_counter()
         result = []
         for entry, completion in zip(batch, greedy_completions):
             result.append(self.process_completion(entry, completion[0], "greedy"))
@@ -331,10 +357,13 @@ class Scorer:
         for entry, completion_list in zip(batch, sampled_completions):
             for idx, completion in enumerate(completion_list):
                 result.append(self.process_completion(entry, completion, "sampled", idx))
+        score_seconds = time.perf_counter() - score_start
 
         tps = num_tokens / gen_seconds if gen_seconds > 0 else 0
 
-        self.metric_logger.log({"gen_seconds": gen_seconds, "num_tokens": num_tokens, "tps": tps})
+        self.metric_logger.log(
+            {"gen_seconds": gen_seconds, "score_seconds": score_seconds, "num_tokens": num_tokens, "tps": tps}
+        )
 
         return result
 
@@ -342,13 +371,14 @@ class Scorer:
         db_id = entry["db_id"]
         query = entry["query"]
 
-        reward, outcome_type = self.score_entry(db_id, query, completion)
+        reward, outcome_type, error = self.score_entry(db_id, query, completion)
 
         return {
             "id": entry["id"],
             "db_id": entry["db_id"],
             "reward": reward,
             "outcome_type": outcome_type,
+            "error": error,
             "completion": completion,
             "run_type": run_type,
             "sample_number": sample_number
@@ -383,11 +413,15 @@ class Scorer:
         torch.cuda.empty_cache()  # release generation memory before training
 
         # 2. Rewards in the same order as the rows of `out`: p0 x G, p1 x G, ...
+        score_start = time.perf_counter()
         rewards = []
+        outcomes = Counter()
         for entry, completions in zip(batch, sampled):
             for c in completions:
-                reward, _ = self.score_entry(entry["db_id"], entry["query"], c)
+                reward, outcome, _ = self.score_entry(entry["db_id"], entry["query"], c)
                 rewards.append(reward)
+                outcomes[outcome] += 1
+        score_seconds = time.perf_counter() - score_start
         rewards = torch.tensor(rewards, device=out.device, dtype=torch.float32).view(len(batch), G)
 
         # 3. Advantages within each group
@@ -413,6 +447,7 @@ class Scorer:
         # seq_logp = (token_logps * mask).sum(dim=1) / mask.sum(dim=1).clamp(min=1)     # mean log-prob per answer
 
         # 5. Loss and update
+        update_start = time.perf_counter()
         self._model.train()
         self._optimizer.zero_grad()
         N = out.shape[0]
@@ -435,6 +470,9 @@ class Scorer:
         self._optimizer.step()
         self._optimizer.zero_grad(set_to_none=True)
         self._model.eval()
+        if torch.cuda.is_available():
+            torch.cuda.synchronize()
+        update_seconds = time.perf_counter() - update_start
 
         # loss = -(advantages * seq_logp).mean()
         # self._optimizer.zero_grad()
@@ -442,19 +480,26 @@ class Scorer:
         # torch.nn.utils.clip_grad_norm_(self._trainable_params, 1.0)
         # self._optimizer.step()
 
-        self.metric_logger.log({
+        answer_lengths = answer_only_mask.sum(dim=1)
+        metrics = {
             "train/loss": float(total_loss),
             "train/reward_mean": float(rewards.mean().item()),
             "train/reward_std_in_group": float(std.mean().item()),
             "train/frac_zero_std_groups": float((std.squeeze(1) == 0).float().mean().item()),
+            "train/answer_len_mean": float(answer_lengths.mean().item()),
+            "train/frac_hit_token_cap": float((answer_lengths >= MAX_NEW_TOKENS).float().mean().item()),
             "train/gen_seconds": float(gen_seconds),
-            "train/num_tokens": float(num_tokens),
-        })
+            "train/score_seconds": float(score_seconds),
+            "train/update_seconds": float(update_seconds),
+        }
+        for outcome in OUTCOMES:
+            metrics[f"train/frac_{outcome}"] = outcomes[outcome] / N
+        self.metric_logger.log(metrics)
 
         return torch.cat(seq_logps), advantages
 
-    def load_file(self, file_name: str) -> list[_ScoringEntry]:
-        with (self.root_path / file_name).open() as f:
+    def load_file(self, file_name: Path | str) -> list[_ScoringEntry]:
+        with Path(file_name).open(encoding="utf-8") as f:
             data: list[_ScoringEntry] = json.load(f)
 
         # generate unique IDs for each entry
@@ -463,17 +508,13 @@ class Scorer:
 
         return data
 
-    def evaluate(self, val_file = "val.json", sample_size: int | None = None, sampled: bool = False) -> None:
-        if not Path(self.root_path / val_file).exists():
-            val_data = self.load_file("dev.json")
+    def evaluate(self, val_file = "data/val.json", sample_size: int | None = None, sampled: bool = False) -> None:
+        # The validation split is committed and fixed; never regenerate it here.
+        val_data = self.load_file(val_file)
 
-            if sample_size is not None:
-                val_data = self._random.sample(val_data, sample_size)
-
-            with (self.root_path / val_file).open("w") as f:
-                json.dump(val_data, f)
-        else:
-            val_data = self.load_file(val_file)
+        if sample_size is not None:
+            # A fresh generator keeps the subset identical on every call
+            val_data = random.Random(SEED).sample(val_data, sample_size)
 
         for entry in val_data:
             schema = self.get_schema(entry["db_id"])
@@ -490,7 +531,7 @@ class Scorer:
         out_path = out_dir / f"{Path(val_file).stem}.jsonl"
 
         for idx, entry in enumerate(val_data):
-            self._logger.info(f"Processing entry {idx + 1}/{len(val_data)}: DB {entry['db_id']}, Query {entry['query']}")
+            self._logger.debug(f"Processing entry {idx + 1}/{len(val_data)}: DB {entry['db_id']}, Query {entry['query']}")
             schema = self.get_schema(entry["db_id"])
             entry["schema"] = schema
             batch.append(entry)
@@ -498,6 +539,7 @@ class Scorer:
                 result = self.evaluate_batch(batch, sampled=sampled)
 
                 results.extend(result)
+                self._logger.info(f"Evaluated {idx + 1}/{len(val_data)} questions")
 
                 # Process the batch here
                 batch = []
@@ -506,80 +548,157 @@ class Scorer:
         df.to_csv(out_dir / f"{Path(val_file).stem}.csv", index=False)
 
         greedy = df[df["run_type"] == "greedy"]
-        sampled = df[df["run_type"] == "sampled"]
+        sampled_rows = df[df["run_type"] == "sampled"]
 
         self.total = df["id"].nunique()
-        self.mean_reward = sampled["reward"].mean()
         self.pass1 = greedy.groupby("id")["reward"].max().ge(1).mean()
-        self.pass8 = sampled.groupby("id")["reward"].max().ge(1).mean()
 
         metric = {
             "eval/total": self.total,
-            "eval/score": self.mean_reward,
-            "eval/accuracy": self.get_accuracy(),
             "eval/pass1": self.pass1,
-            "eval/pass8": self.pass8,
         }
+        if not sampled_rows.empty:
+            self.pass8 = sampled_rows.groupby("id")["reward"].max().ge(1).mean()
+            metric["eval/pass8"] = self.pass8
 
         self.metric_logger.log(metric)
 
         rich.print(metric)
 
-    def train(self, train_file = "train.json", val_file = "dev.json", sample_size: int | None = None) -> None:
-        """Score the dataset or a random sample and replace the previous totals."""
+    def find_bad_gold(self, entries: list[_ScoringEntry]) -> list[dict]:
+        """Entries whose gold query does not score as correct against itself."""
+        bad = []
+        for entry in entries:
+            gold = entry["query"]
+            reward, outcome, error = self.score_entry(entry["db_id"], gold, f"<sql>{gold}</sql>")
+            if outcome != "correct_result":
+                bad.append({"id": entry["id"], "db_id": entry["db_id"], "query": gold,
+                            "outcome": outcome, "error": error})
+        return bad
 
-        train_data = self.load_file(train_file)
+    def check_gold(self, files: list[Path | str], out_dir: Path | str = "data") -> None:
+        """Score every gold query against itself and list the ones that should be excluded."""
+        for file in files:
+            entries = self.load_file(file)
+            bad = self.find_bad_gold(entries)
 
-        checkpoint_path = self.root_path / "checkpoint"
-        checkpoint_path.mkdir(parents=True, exist_ok=True)
+            out_path = Path(out_dir) / f"bad_gold_{Path(file).stem}.json"
+            out_path.parent.mkdir(parents=True, exist_ok=True)
+            with out_path.open("w", encoding="utf-8") as f:
+                json.dump(bad, f, indent=2, ensure_ascii=False)
 
-        run = wandb.run
-        stamp = time.strftime("%Y%m%d-%H%M%S")
-        run_tag = f"{stamp}-{run.id}" if run else stamp
-        checkpoint_path = checkpoint_path / run_tag
-        checkpoint_path.mkdir(parents=True, exist_ok=True)
+            self._logger.info(
+                f"{file}: {len(entries) - len(bad)}/{len(entries)} gold queries score 1.0; "
+                f"excluded {dict(Counter(item['outcome'] for item in bad))}, listed in {out_path}"
+            )
 
-        train_data = train_data[:512]
+    def first_valid_gold(self, entries: list[_ScoringEntry], n: int) -> list[_ScoringEntry]:
+        """The first n entries whose gold query scores as correct against itself."""
+        valid = []
+        for entry in entries:
+            if len(valid) >= n:
+                break
+            if not self.find_bad_gold([entry]):
+                valid.append(entry)
+        return valid
 
-        train_steps = 0
+    def find_solved(self, questions: list[_ScoringEntry]) -> list[int]:
+        """IDs of questions where every sampled answer is correct; they give no learning signal."""
+        solved = []
+        for start in range(0, len(questions), self.eval_batch_size):
+            batch = questions[start:start + self.eval_batch_size]
+            for entry in batch:
+                entry["schema"] = self.get_schema(entry["db_id"])
+            sampled, *_ = self.generate(self.build_prompts(batch), self.SAMPLED)
+            for entry, completions in zip(batch, sampled):
+                outcomes = [self.score_entry(entry["db_id"], entry["query"], c)[1] for c in completions]
+                if all(outcome == "correct_result" for outcome in outcomes):
+                    solved.append(entry["id"])
+            self._logger.info(f"Checked {min(start + len(batch), len(questions))}/{len(questions)} questions")
+        return solved
 
-        for _ in range(1):
-            self._logger.info("Starting a new training epoch")
+    def save_checkpoint(self, directory: Path, step: int, order: list[int]) -> None:
+        directory.mkdir(parents=True, exist_ok=True)
+        self._model.save_pretrained(directory)
+        torch.save(self._optimizer.state_dict(), directory / "optimizer.pt")
+        with (directory / "state.json").open("w") as f:
+            json.dump({"step": step, "order": order}, f)
 
+    def load_checkpoint(self, directory: Path) -> tuple[int, list[int]]:
+        set_peft_model_state_dict(self._model, load_file(directory / "adapter_model.safetensors"))
+        self._optimizer.load_state_dict(torch.load(directory / "optimizer.pt"))
+        with (directory / "state.json").open() as f:
+            state = json.load(f)
+        return state["step"], state["order"]
+
+    def train(
+        self,
+        train_file = "dataset/spider_data/train_spider.json",
+        val_file = "data/val.json",
+        sample_size: int | None = None,
+        train_size: int = 512,
+        solved_file: Path | str | None = None,
+        resume: Path | str | None = None,
+    ) -> None:
+        """Train on the first train_size questions that have a working gold query."""
+
+        train_data = self.first_valid_gold(self.load_file(train_file), train_size)
+        self._logger.info(f"Selected {len(train_data)} training questions with a valid gold query")
+
+        if solved_file is not None and Path(solved_file).exists():
+            with Path(solved_file).open() as f:
+                solved_ids = set(json.load(f)["ids"])
+            train_data = [q for q in train_data if q["id"] not in solved_ids]
+            self._logger.info(f"{len(train_data)} questions left after dropping ones solved in every sample")
+        elif solved_file is not None:
+            self._logger.warning(f"{solved_file} not found; training on questions the base model already solves")
+
+        by_id = {q["id"]: q for q in train_data}
+
+        if resume is not None:
+            resume = Path(resume)
+            train_steps, order = self.load_checkpoint(resume)
+            checkpoint_path = resume.parent
+            order = [i for i in order if i in by_id]
+            self._logger.info(f"Resumed from {resume} at step {train_steps}")
+        else:
+            checkpoint_path = self.root_path / "checkpoint"
+            checkpoint_path.mkdir(parents=True, exist_ok=True)
+
+            run = wandb.run
+            stamp = time.strftime("%Y%m%d-%H%M%S")
+            run_tag = f"{stamp}-{run.id}" if run else stamp
+            checkpoint_path = checkpoint_path / run_tag
+            checkpoint_path.mkdir(parents=True, exist_ok=True)
+
+            train_steps = 0
             self._random.shuffle(train_data)
+            order = [q["id"] for q in train_data]
 
-            idx = 0
-            while idx < len(train_data):
-                if len(train_data) - idx < self.train_batch_size:
-                    break
+        total_steps = len(order) // self.train_batch_size
+        self._logger.info(f"Training for {total_steps} steps, starting at step {train_steps}")
 
-                train_batch = train_data[idx:idx+self.train_batch_size]
+        while train_steps < total_steps:
+            idx = train_steps * self.train_batch_size
+            train_batch = [by_id[i] for i in order[idx:idx + self.train_batch_size]]
 
-                for entry in train_batch:
-                    schema = self.get_schema(entry["db_id"])
-                    entry["schema"] = schema
+            for entry in train_batch:
+                schema = self.get_schema(entry["db_id"])
+                entry["schema"] = schema
 
-                self.train_step(train_batch)
-                train_steps += 1
+            self.train_step(train_batch)
+            train_steps += 1
 
-                self._logger.info(f"Completed {train_steps} training steps")
+            self._logger.info(f"Completed {train_steps}/{total_steps} training steps")
 
-                if train_steps % 50 == 0:
-                    self._logger.info(f"Evaluating after {train_steps} training steps")
-                    self.evaluate(val_file, sample_size, sampled=False)
-                    self._model.save_pretrained(checkpoint_path / f"step_{train_steps}")
-
-                # Process the train_batch here
-                idx += self.train_batch_size
+            if train_steps % EVAL_EVERY == 0 or train_steps == total_steps:
+                self._logger.info(f"Evaluating after {train_steps} training steps")
+                self.evaluate(val_file, sample_size, sampled=False)
+                self.save_checkpoint(checkpoint_path / f"step_{train_steps}", train_steps, order)
 
     def score_all(self, file_name: str, sample_size: int | None = None) -> None:
         """Score the dataset or a random sample and replace the previous totals."""
-        with (self.root_path / file_name).open() as f:
-            self.json_data: list[_ScoringEntry] = json.load(f)
-
-        # generate unique IDs for each entry
-        for idx, entry in enumerate(self.json_data):
-            entry["id"] = idx
+        self.json_data = self.load_file(file_name)
 
         questions = self.json_data
         if sample_size is not None:
@@ -602,7 +721,7 @@ class Scorer:
 
         with out_path.open("w", encoding="utf-8") as out:
             for idx, entry in enumerate(entries):
-                self._logger.info(f"Processing entry {idx + 1}/{len(questions)}: DB {entry['db_id']}, Query {entry['query']}")
+                self._logger.debug(f"Processing entry {idx + 1}/{len(questions)}: DB {entry['db_id']}, Query {entry['query']}")
                 schema = self.get_schema(entry["db_id"])
                 entry["schema"] = schema
                 batch.append(entry)
@@ -610,6 +729,7 @@ class Scorer:
                     result = self.evaluate_batch(batch)
 
                     results.extend(result)
+                    self._logger.info(f"Evaluated {idx + 1}/{len(questions)} questions")
                     for entry in result:
                         out.write(json.dumps(entry,  ensure_ascii=False) + "\n")
                         out.flush()
@@ -621,18 +741,10 @@ class Scorer:
         df.to_csv(out_dir / f"{Path(file_name).stem}.csv", index=False)
 
         self.total = df["id"].nunique()
-        self.mean_reward = df[df["run_type"] == "sampled"]["reward"].mean()
 
         self.pass1 = df[df["run_type"] == "greedy"]["reward"].ge(1).mean()
-        self.pass8 = df[df["run_type"] == "sampled"].groupby("id")["reward"].max().ge(1).mean() / self.total
 
-        self.metric_logger.log({"total": self.total, "score": self.mean_reward, "accuracy": self.get_accuracy(), "pass1": self.pass1, "pass8": self.pass8},)
+        metric = {"total": self.total, "pass1": self.pass1}
+        self.metric_logger.log(metric)
 
-        rich.print({"total": self.total, "score": self.mean_reward, "accuracy": self.get_accuracy(), "pass1": self.pass1, "pass8": self.pass8})
-
-
-    def get_accuracy(self) -> float:
-        """Return the mean score across the questions counted in the last run."""
-        if self.total == 0:
-            raise ValueError("Accuracy is undefined because no questions were scored.")
-        return self.mean_reward / self.total
+        rich.print(metric)
