@@ -1,4 +1,5 @@
-from collections import deque
+import functools
+from collections import deque, Counter
 import concurrent
 import json
 import logging
@@ -28,7 +29,7 @@ SYSTEM_MESSAGE = (
     "with no explanation and no other text."
 )
 SEED = 42
-TIMEOUT = 5
+TIMEOUT = 1
 MAX_RESULTS = 10000
 MICRO_BATCH = 4  # sequences per forward/backward pass; lower to 2 if still out of memory
 
@@ -130,7 +131,7 @@ class Scorer:
         Scorer._logger.info("Initialized Scorer with model_id=%s, device=%s", self.model_id, self._model.device)
 
         COMMON = dict(
-            max_new_tokens=512,
+            max_new_tokens=256,
             repetition_penalty=1.0,
             pad_token_id=self._tokenizer.pad_token_id,
             eos_token_id=self._tokenizer.eos_token_id,
@@ -149,50 +150,11 @@ class Scorer:
     def get_schema(self, db_id: str) -> list[tuple[str]]:
         if db_id not in self._schema_cache:
             with closing(sqlite3.connect(self._database_path(db_id))) as conn:
-                rows = conn.execute("SELECT sql from sqlite_master").fetchall()
+                rows = conn.execute("SELECT sql from sqlite_master WHERE type = 'table'").fetchall()
             self._schema_cache[db_id] = [row for row in rows if row[0]]
         return self._schema_cache[db_id]
 
-    def execute_llm(self, db_id: str, question: str) -> tuple[str, int, float]:
-        schema = self.get_schema(db_id)
-        user_prompt = (
-            "Database schema: \n" + "\n".join(row[0] for row in schema) + "\n\n"
-            f"Question: {question}"
-        )
-        messages = [
-            {"role": "system", "content": SYSTEM_MESSAGE},
-            {"role": "user", "content": user_prompt},
-        ]
-
-        text = self._tokenizer.apply_chat_template(
-            messages,
-            tokenize=False,
-            add_generation_prompt=True,
-        )
-        inputs = self._tokenizer([text], return_tensors="pt").to(self._model.device)
-
-        start_time = time.perf_counter()
-        with torch.inference_mode():
-            generated_ids = self._model.generate(
-                **inputs,
-                max_new_tokens=512,
-            )
-
-        # Synchronize CUDA to ensure all operations are complete before proceeding
-        if torch.cuda.is_available():
-            torch.cuda.synchronize()
-
-        gen_seconds = time.perf_counter() - start_time
-
-        new_ids = [
-            out_ids[len(in_ids) :]
-            for in_ids, out_ids in zip(inputs.input_ids, generated_ids)
-        ]
-        num_tokens = sum(len(ids) for ids in new_ids)
-
-        response = self._tokenizer.batch_decode(new_ids, skip_special_tokens=True)[0]
-        return response, num_tokens, gen_seconds
-
+    @functools.lru_cache(maxsize=10_000)
     def execute_query(self, db_id: str, query: str) -> tuple[object, ...] | None:
         path = self._database_path(db_id)
         with closing(
@@ -206,7 +168,7 @@ class Scorer:
                         result = cur.fetchmany(self.max_results)
 
                         if result:
-                            return result[0]
+                            return result
 
                         return ()
                     finally:
@@ -216,6 +178,16 @@ class Scorer:
             except sqlite3.Error as e:
                 self._logger.error(f"Error executing query {query}, db: {db_id}: {e}")
                 return None
+
+    @staticmethod
+    def _normalize(rows):
+        return [tuple(round(v, 6) if isinstance(v, float) else v for v in r) for r in rows]
+
+    def results_match(self, gold_sql, gold_rows, gen_rows) -> bool:
+        g, p = self._normalize(gold_rows), self._normalize(gen_rows)
+        if "order by" in gold_sql.lower():
+            return g == p                                # order matters
+        return Counter(g) == Counter(p)                  # order doesn't
 
     def score_entry(
         self, db_id: str, ground_truth_query: str, model_response: str | None = None
@@ -235,9 +207,12 @@ class Scorer:
 
         ground_truth_result = self.execute_query(db_id, ground_truth_query)
 
-        if not generated_query:
+        if not ground_truth_result:
             # If the LLM fails to generate a query, return a score of 0.0
             return self.reward_config["NO_SQL"], "ground_truth_error"
+
+        if not generated_query:
+            return self.reward_config["NO_SQL"], "format_error"
 
         generated_result = self.execute_query(db_id, generated_query)
         if generated_result is None:
@@ -250,42 +225,10 @@ class Scorer:
 
         reward = (
             self.reward_config["CORRECT_RESULT"]
-            if generated_result == ground_truth_result
+            if self.results_match(ground_truth_query, ground_truth_result, generated_result)
             else self.reward_config["WRONG_RESULT"]
         )
         return reward, "correct_result" if reward == self.reward_config["CORRECT_RESULT"] else "wrong_result"
-
-    def execute_entry(self, entry: _ScoringEntry) -> dict | None:
-        db_id = entry["db_id"]
-        question = entry["question"]
-        expected_query = entry["query"]
-
-        try:
-            start_time = time.perf_counter()
-
-            model_response, num_tokens, gen_seconds = self.execute_llm(db_id, question)
-
-            reward, reward_str = self.score_entry(db_id, expected_query, model_response)
-
-            tps = num_tokens / gen_seconds if gen_seconds > 0 else 0
-
-            self.metric_logger.log({"gen_seconds": gen_seconds, "num_tokens": num_tokens, "reward": reward, "tps": tps})
-
-            self._logger.info(
-                f"DB: {db_id}, Question: {question}, Result: {model_response}, Time: {time.perf_counter() - start_time:.4f}s, Correct: {reward}, TPS: {tps:.4f}"
-            )
-        except Exception as e:
-            self._logger.error(
-                f"Error processing entry db: {db_id}, question: {question}, error: {e}"
-            )
-            return {
-                "reward": self.reward_config["INVALID_SQL"],
-                "tps": 0,
-                "num_tokens": 0,
-                "model_response": None,
-            }
-
-        return {"reward": reward, "tps": tps, "num_tokens": num_tokens, "model_response": model_response}
 
     def build_masks(self, sequences, prompt_attention_mask, num_return_sequences, eos_token_ids) -> torch.Tensor:
         """
@@ -319,6 +262,7 @@ class Scorer:
 
     @torch.no_grad()
     def generate(self, prompts: list[str], generation_config: GenerationConfig) -> tuple[list[str], torch.Tensor, torch.Tensor, int, float]:
+        self._model.eval()
         self._model.generation_config = generation_config
         batch = self._tokenizer(prompts, return_tensors="pt", padding=True).to(self._model.device)
 
@@ -363,17 +307,20 @@ class Scorer:
 
         return prompts
 
-    def evaluate_batch(self, batch: list[_ScoringEntry]) -> list[dict]:
+    def evaluate_batch(self, batch: list[_ScoringEntry], sampled: bool = False) -> list[dict]:
         self._model.eval()
 
         prompts = self.build_prompts(batch)
 
         # one completion per prompt for greedy, multiple for sampled
         greedy_completions, out, t1_mask, t1, s1 = self.generate(prompts, self.GREEDY)
-        sampled_completions, out, t2_mask, t2, s2 = self.generate(prompts, self.SAMPLED)
+        if sampled:
+            sampled_completions, out, t2_mask, t2, s2 = self.generate(prompts, self.SAMPLED)
+        else:
+            sampled_completions, out, t2_mask, t2, s2 = [], None, None, 0, 0
 
-        num_tokens = t1 + t2
-        gen_seconds = s1 + s2
+        num_tokens = t1 + (t2 if sampled else 0)
+        gen_seconds = s1 + (s2 if sampled else 0)
 
         self._logger.info(f"Generated {num_tokens} tokens in {gen_seconds:.2f} seconds")
 
@@ -446,11 +393,12 @@ class Scorer:
         # 3. Advantages within each group
         mean = rewards.mean(dim=1, keepdim=True)   # (B, 1)
         std = rewards.std(dim=1, keepdim=True)   # (B, 1)
-        advantages = ((rewards - mean) / (std + 1e-8)).view(-1)  # (B*G,)
+        advantages = ((rewards - mean) / (std + 1e-4)).view(-1)  # (B*G,)
 
         # 4. Masks
         eos_ids = self._model.generation_config.eos_token_id
         eos_ids = eos_ids if isinstance(eos_ids, list) else [eos_ids]
+        eos_ids = list({*eos_ids, self._tokenizer.pad_token_id})   # padding also ends an answer
         attention_mask, answer_mask = self.build_masks(out, prompt_mask, G, eos_ids)
         prompt_len = prompt_mask.shape[1]
         answer_only_mask = answer_mask[:, prompt_len:].float()    # (B*G, C), lines up with answer_logps
@@ -515,11 +463,17 @@ class Scorer:
 
         return data
 
-    def evaluate(self, val_file = "dev.json", sample_size: int | None = None) -> None:
-        val_data = self.load_file(val_file)
+    def evaluate(self, val_file = "val.json", sample_size: int | None = None, sampled: bool = False) -> None:
+        if (self.root_path / val_file).not_exists():
+            val_data = self.load_file("dev.json")
 
-        if sample_size is not None:
-            val_data = self._random.sample(val_data, sample_size)
+            if sample_size is not None:
+                val_data = self._random.sample(val_data, sample_size)
+
+            with (self.root_path / val_file).open("w") as f:
+                json.dump(val_data, f)
+        else:
+            val_data = self.load_file(val_file)
 
         for entry in val_data:
             schema = self.get_schema(entry["db_id"])
@@ -541,7 +495,7 @@ class Scorer:
             entry["schema"] = schema
             batch.append(entry)
             if len(batch) >= self.eval_batch_size or idx == len(val_data) - 1:
-                result = self.evaluate_batch(batch)
+                result = self.evaluate_batch(batch, sampled=sampled)
 
                 results.extend(result)
 
@@ -576,6 +530,15 @@ class Scorer:
 
         train_data = self.load_file(train_file)
 
+        checkpoint_path = self.root_path / "checkpoint"
+        checkpoint_path.mkdir(parents=True, exist_ok=True)
+
+        run = wandb.run
+        stamp = time.strftime("%Y%m%d-%H%M%S")
+        run_tag = f"{stamp}-{run.id}" if run else stamp
+        checkpoint_path = checkpoint_path / run_tag
+        checkpoint_path.mkdir(parents=True, exist_ok=True)
+
         train_data = train_data[:512]
 
         train_steps = 0
@@ -603,7 +566,8 @@ class Scorer:
 
                 if train_steps % 50 == 0:
                     self._logger.info(f"Evaluating after {train_steps} training steps")
-                    self.evaluate(val_file, sample_size)
+                    self.evaluate(val_file, sample_size, sampled=False)
+                    self._model.save_pretrained(checkpoint_path / f"step_{train_steps}")
 
                 # Process the train_batch here
                 idx += self.train_batch_size
