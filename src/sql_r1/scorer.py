@@ -454,6 +454,7 @@ class Scorer:
         total_loss = 0.0
         seq_logps = []
 
+        # TODO: Dr.GRPO
         for i in range(0, N, MICRO_BATCH):
             sl = slice(i, i + MICRO_BATCH)
             logps = self.answer_logps(out[sl], attention_mask[sl], prompt_len)

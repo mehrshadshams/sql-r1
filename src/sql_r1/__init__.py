@@ -102,7 +102,7 @@ def main() -> None:
     config = {
         "train_batch_size": 4,
         "eval_batch_size": 16,
-        "lr": 1e-5,
+        "lr": 3e-5,
     }
 
     commit, dirty = _git_state()
@@ -148,7 +148,7 @@ def main() -> None:
         LOGGER.info(f"Training completed in {time.perf_counter() - start_time:.1f} seconds")
         return
 
-    scorer.score_all(file_name=args.val_file, sample_size=args.sample_size)
+    scorer.evaluate(sample_size=args.sample_size, sampled=True)
 
     LOGGER.info(
         f"Scoring completed in {time.perf_counter() - start_time:.4f} seconds. "
