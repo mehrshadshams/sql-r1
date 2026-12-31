@@ -464,7 +464,7 @@ class Scorer:
         return data
 
     def evaluate(self, val_file = "val.json", sample_size: int | None = None, sampled: bool = False) -> None:
-        if (self.root_path / val_file).not_exists():
+        if not Path(self.root_path / val_file).exists():
             val_data = self.load_file("dev.json")
 
             if sample_size is not None:

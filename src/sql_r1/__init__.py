@@ -52,10 +52,16 @@ def main() -> None:
 
     LOGGER = logging.getLogger(__name__)
 
-    if args.wandb_project:
-        wandb.init(project=args.wandb_project)
+    config = {
+        "train_batch_size": 4,
+        "eval_batch_size": 16,
+        "lr": 1e-5,
+    }
 
-    scorer = Scorer(reward_config=args.reward_config, wandb_project=args.wandb_project, train=args.train)
+    if args.wandb_project:
+        wandb.init(project=args.wandb_project, config=config)
+
+    scorer = Scorer(reward_config=args.reward_config, wandb_project=args.wandb_project, train=args.train, **config)
 
     start_time = time.perf_counter()
 
