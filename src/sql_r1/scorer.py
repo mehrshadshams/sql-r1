@@ -33,7 +33,7 @@ SYSTEM_MESSAGE = (
 SEED = 42
 TIMEOUT = 1
 MAX_RESULTS = 10000
-MICRO_BATCH = 4  # sequences per forward/backward pass; lower to 2 if still out of memory
+MICRO_BATCH = 2  # sequences per forward/backward pass; lower to 2 if still out of memory
 MAX_NEW_TOKENS = 256
 TEMPERATURE = 1.0
 GROUP_SIZE = 8  # sampled answers per question
@@ -98,6 +98,8 @@ class Scorer:
         eval_batch_size: int = 16,
         train: bool = False,
         lr: float = 1e-5,
+        n_epochs: int = 1,
+        train_method: str = None,
     ) -> None:
         self.total = 0
 
@@ -110,6 +112,8 @@ class Scorer:
         self.train_batch_size = train_batch_size
         self.eval_batch_size = eval_batch_size
         self.training = train
+        self.n_epochs = n_epochs
+        self.train_method = train_method
 
         with open(reward_config) as f:
             self.reward_config = json.load(f)
@@ -131,7 +135,11 @@ class Scorer:
             lora_alpha=LORA_ALPHA,
             task_type=TaskType.CAUSAL_LM,
         )
+
         self._model = get_peft_model(model, peft_config)
+        self._model.gradient_checkpointing_enable()
+        self._model.enable_input_require_grads()
+
         # peft stores the matched module names once the adapters are injected
         self.lora_targets = sorted(
             {name.split(".")[-1] for name in self._model.peft_config["default"].target_modules}
@@ -179,6 +187,8 @@ class Scorer:
             "reward_values": self.reward_config,
             "query_timeout": self.timeout,
             "seed": SEED,
+            "n_epochs": self.n_epochs,
+            "train_method": self.train_method,
         }
 
     def _database_path(self, db_id: str) -> Path:
@@ -407,27 +417,31 @@ class Scorer:
 
         G = self.SAMPLED.num_return_sequences
 
-        # 1. Generate (no grad inside generate)
-        sampled, out, prompt_mask, num_tokens, gen_seconds = self.generate(prompts, self.SAMPLED)
+        if self.train_method not in ("grpo", "sft"):
+            raise ValueError(f"Unsupported training method: {self.train_method}")
 
-        torch.cuda.empty_cache()  # release generation memory before training
+        if self.train_method == "grpo":
+            # 1. Generate (no grad inside generate)
+            sampled, out, prompt_mask, num_tokens, gen_seconds = self.generate(prompts, self.SAMPLED)
 
-        # 2. Rewards in the same order as the rows of `out`: p0 x G, p1 x G, ...
-        score_start = time.perf_counter()
-        rewards = []
-        outcomes = Counter()
-        for entry, completions in zip(batch, sampled):
-            for c in completions:
-                reward, outcome, _ = self.score_entry(entry["db_id"], entry["query"], c)
-                rewards.append(reward)
-                outcomes[outcome] += 1
-        score_seconds = time.perf_counter() - score_start
-        rewards = torch.tensor(rewards, device=out.device, dtype=torch.float32).view(len(batch), G)
+            torch.cuda.empty_cache()  # release generation memory before training
 
-        # 3. Advantages within each group
-        mean = rewards.mean(dim=1, keepdim=True)   # (B, 1)
-        std = rewards.std(dim=1, keepdim=True)   # (B, 1)
-        advantages = ((rewards - mean) / (std + 1e-4)).view(-1)  # (B*G,)
+            # 2. Rewards in the same order as the rows of `out`: p0 x G, p1 x G, ...
+            score_start = time.perf_counter()
+            rewards = []
+            outcomes = Counter()
+            for entry, completions in zip(batch, sampled):
+                for c in completions:
+                    reward, outcome, _ = self.score_entry(entry["db_id"], entry["query"], c)
+                    rewards.append(reward)
+                    outcomes[outcome] += 1
+            score_seconds = time.perf_counter() - score_start
+            rewards = torch.tensor(rewards, device=out.device, dtype=torch.float32).view(len(batch), G)
+
+            # 3. Advantages within each group
+            mean = rewards.mean(dim=1, keepdim=True)   # (B, 1)
+            std = rewards.std(dim=1, keepdim=True)   # (B, 1)
+            advantages = ((rewards - mean) / (std + 1e-4)).view(-1)  # (B*G,)
 
         # 4. Masks
         eos_ids = self._model.generation_config.eos_token_id
@@ -461,7 +475,10 @@ class Scorer:
             m = answer_only_mask[sl]
             seq_logp = (logps * m).sum(dim=1) / m.sum(dim=1).clamp(min=1)   # mean log-prob per answer
 
-            loss = -(advantages[sl] * seq_logp).sum() / N   # divide by N so the sum equals the full-batch mean
+            if self.train_method == "grpo":
+                loss = -(advantages[sl] * seq_logp).sum() / N   # divide by N so the sum equals the full-batch mean
+            elif self.train_method == "sft":
+                loss = -seq_logp.mean()   # placeholder for SFT loss
             loss.backward()                                 # frees this chunk's activations
 
             total_loss += loss.item()
@@ -482,19 +499,28 @@ class Scorer:
         # self._optimizer.step()
 
         answer_lengths = answer_only_mask.sum(dim=1)
+
         metrics = {
             "train/loss": float(total_loss),
-            "train/reward_mean": float(rewards.mean().item()),
-            "train/reward_std_in_group": float(std.mean().item()),
-            "train/frac_zero_std_groups": float((std.squeeze(1) == 0).float().mean().item()),
             "train/answer_len_mean": float(answer_lengths.mean().item()),
             "train/frac_hit_token_cap": float((answer_lengths >= MAX_NEW_TOKENS).float().mean().item()),
-            "train/gen_seconds": float(gen_seconds),
-            "train/score_seconds": float(score_seconds),
             "train/update_seconds": float(update_seconds),
         }
-        for outcome in OUTCOMES:
-            metrics[f"train/frac_{outcome}"] = outcomes[outcome] / N
+
+        if self.train_method == "grpo":
+            grpo_metrics = {
+                "train/reward_mean": float(rewards.mean().item()),
+                "train/reward_std_in_group": float(std.mean().item()),
+                "train/frac_zero_std_groups": float((std.squeeze(1) == 0).float().mean().item()),
+                "train/gen_seconds": float(gen_seconds),
+                "train/score_seconds": float(score_seconds),
+            }
+
+            for outcome in OUTCOMES:
+                grpo_metrics[f"train/frac_{outcome}"] = outcomes[outcome] / N
+
+            metrics.update(grpo_metrics)
+
         self.metric_logger.log(metrics)
 
         return torch.cat(seq_logps), advantages
@@ -676,26 +702,28 @@ class Scorer:
             self._random.shuffle(train_data)
             order = [q["id"] for q in train_data]
 
-        total_steps = len(order) // self.train_batch_size
-        self._logger.info(f"Training for {total_steps} steps, starting at step {train_steps}")
+        for epoch in range(self.n_epochs):
+            self._logger.info(f"Starting epoch {epoch + 1}/{self.n_epochs}")
+            total_steps = len(order) // self.train_batch_size
+            self._logger.info(f"Training for {total_steps} steps, starting at step {train_steps}")
 
-        while train_steps < total_steps:
-            idx = train_steps * self.train_batch_size
-            train_batch = [by_id[i] for i in order[idx:idx + self.train_batch_size]]
+            while train_steps < total_steps:
+                idx = train_steps * self.train_batch_size
+                train_batch = [by_id[i] for i in order[idx:idx + self.train_batch_size]]
 
-            for entry in train_batch:
-                schema = self.get_schema(entry["db_id"])
-                entry["schema"] = schema
+                for entry in train_batch:
+                    schema = self.get_schema(entry["db_id"])
+                    entry["schema"] = schema
 
-            self.train_step(train_batch)
-            train_steps += 1
+                self.train_step(train_batch)
+                train_steps += 1
 
-            self._logger.info(f"Completed {train_steps}/{total_steps} training steps")
+                self._logger.info(f"Completed {train_steps}/{total_steps} training steps")
 
-            if train_steps % EVAL_EVERY == 0 or train_steps == total_steps:
-                self._logger.info(f"Evaluating after {train_steps} training steps")
-                self.evaluate(val_file, sample_size, sampled=False)
-                self.save_checkpoint(checkpoint_path / f"step_{train_steps}", train_steps, order)
+                if train_steps % EVAL_EVERY == 0 or train_steps == total_steps:
+                    self._logger.info(f"Evaluating after {train_steps} training steps")
+                    self.evaluate(val_file, sample_size, sampled=False)
+                    self.save_checkpoint(checkpoint_path / f"epoch_{epoch}_step_{train_steps}", train_steps, order)
 
     def score_all(self, file_name: str, sample_size: int | None = None) -> None:
         """Score the dataset or a random sample and replace the previous totals."""

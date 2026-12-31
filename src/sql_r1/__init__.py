@@ -90,7 +90,23 @@ def main() -> None:
         "--filter-train", action="store_true",
         help="Find training questions the base model solves in every sample and save their IDs",
     )
+    commands = parser.add_subparsers(dest="command")
+    train_parser = commands.add_parser(
+        "train", help="Train the model",
+        epilog="Pass training flags before the subcommand, e.g. sql-r1 --train-size 512 train grpo.",
+    )
+    train_parser.add_argument(
+        "method", type=str.lower, choices=("sft", "grpo"),
+        help="Training method (sft is not implemented yet)",
+    )
     args = parser.parse_args()
+
+    if args.command == "train":
+        if args.train or args.check_gold or args.filter_train:
+            parser.error("train cannot be combined with --train, --check-gold, or --filter-train")
+        if args.method == "sft":
+            train_parser.error("SFT training is not implemented yet")
+        args.train = True
 
     handler = logging.StreamHandler()
     if handler.stream.isatty() and not os.environ.get("NO_COLOR"):
@@ -103,6 +119,8 @@ def main() -> None:
         "train_batch_size": 4,
         "eval_batch_size": 16,
         "lr": 3e-5,
+        "n_epochs": 1,
+        "train_method": args.method,
     }
 
     commit, dirty = _git_state()
