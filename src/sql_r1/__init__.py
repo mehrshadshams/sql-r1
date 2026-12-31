@@ -78,6 +78,9 @@ def main() -> None:
     parser.add_argument(
         "--verbose", action="store_true", help="Log every query and entry (DEBUG)"
     )
+    parser.add_argument(
+        "--database", type=str, default="database", help="Path to the database file"
+    )
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument(
         "--train", action="store_true", help="Enable training mode for the model"
@@ -99,13 +102,14 @@ def main() -> None:
         "method", type=str.lower, choices=("sft", "grpo"),
         help="Training method (sft is not implemented yet)",
     )
+    train_parser.add_argument(
+        "--epochs", type=int, default=1, help="Number of training epochs"
+    )
     args = parser.parse_args()
 
     if args.command == "train":
         if args.train or args.check_gold or args.filter_train:
             parser.error("train cannot be combined with --train, --check-gold, or --filter-train")
-        if args.method == "sft":
-            train_parser.error("SFT training is not implemented yet")
         args.train = True
 
     handler = logging.StreamHandler()
@@ -119,8 +123,8 @@ def main() -> None:
         "train_batch_size": 4,
         "eval_batch_size": 16,
         "lr": 3e-5,
-        "n_epochs": 1,
-        "train_method": args.method,
+        "train_method": getattr(args, "method", None),
+        "database": args.database,
     }
 
     commit, dirty = _git_state()
@@ -162,13 +166,14 @@ def main() -> None:
             train_size=args.train_size,
             solved_file=args.solved_file,
             resume=args.resume,
+            epochs=args.epochs,
         )
         LOGGER.info(f"Training completed in {time.perf_counter() - start_time:.1f} seconds")
         return
 
-    scorer.evaluate(sample_size=args.sample_size, sampled=True)
+    scorer.evaluate(val_file=args.val_file, sample_size=args.sample_size, sampled=True, resume=args.resume)
 
     LOGGER.info(
         f"Scoring completed in {time.perf_counter() - start_time:.4f} seconds. "
-        f"Total questions: {scorer.total}, pass@1: {scorer.pass1:.4f}"
+        f"Total questions: {scorer.total}, pass@1: {scorer.pass1:.4f}, pass@8: {getattr(scorer, 'pass8', 'N/A')}"
     )

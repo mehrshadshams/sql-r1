@@ -98,8 +98,8 @@ class Scorer:
         eval_batch_size: int = 16,
         train: bool = False,
         lr: float = 1e-5,
-        n_epochs: int = 1,
         train_method: str = None,
+        database: str = "database"
     ) -> None:
         self.total = 0
 
@@ -112,8 +112,8 @@ class Scorer:
         self.train_batch_size = train_batch_size
         self.eval_batch_size = eval_batch_size
         self.training = train
-        self.n_epochs = n_epochs
         self.train_method = train_method
+        self.database = database
 
         with open(reward_config) as f:
             self.reward_config = json.load(f)
@@ -187,12 +187,11 @@ class Scorer:
             "reward_values": self.reward_config,
             "query_timeout": self.timeout,
             "seed": SEED,
-            "n_epochs": self.n_epochs,
             "train_method": self.train_method,
         }
 
     def _database_path(self, db_id: str) -> Path:
-        return self.root_path / "database" / db_id / f"{db_id}.sqlite"
+        return self.root_path / self.database / db_id / f"{db_id}.sqlite"
 
     def get_schema(self, db_id: str) -> list[tuple[str]]:
         if db_id not in self._schema_cache:
@@ -412,36 +411,45 @@ class Scorer:
             rows.append(picked - torch.logsumexp(row_logits, dim=-1))
         return torch.stack(rows)
 
-    def train_step(self, batch: list[_ScoringEntry]) -> tuple[torch.Tensor, torch.Tensor]:
+    def train_step(self, batch: list[_ScoringEntry]) -> None:
+        if self.train_method == "grpo":
+            self.grpo_train_step(batch)
+        elif self.train_method == "sft":
+            self.sft_train_step(batch)
+        else:
+            raise ValueError(f"Unsupported training method: {self.train_method}")
+
+    def sft_train_step(self, batch: list[_ScoringEntry]) -> None:
+        prompts = self.build_prompts(batch)
+
+    def grpo_train_step(self, batch: list[_ScoringEntry]) -> tuple[torch.Tensor, torch.Tensor]:
+        if self.train_method != "grpo":
+            raise ValueError(f"Unsupported training method: {self.train_method}")
+
         prompts = self.build_prompts(batch)
 
         G = self.SAMPLED.num_return_sequences
+        # 1. Generate (no grad inside generate)
+        sampled, out, prompt_mask, num_tokens, gen_seconds = self.generate(prompts, self.SAMPLED)
 
-        if self.train_method not in ("grpo", "sft"):
-            raise ValueError(f"Unsupported training method: {self.train_method}")
+        torch.cuda.empty_cache()  # release generation memory before training
 
-        if self.train_method == "grpo":
-            # 1. Generate (no grad inside generate)
-            sampled, out, prompt_mask, num_tokens, gen_seconds = self.generate(prompts, self.SAMPLED)
+        # 2. Rewards in the same order as the rows of `out`: p0 x G, p1 x G, ...
+        score_start = time.perf_counter()
+        rewards = []
+        outcomes = Counter()
+        for entry, completions in zip(batch, sampled):
+            for c in completions:
+                reward, outcome, _ = self.score_entry(entry["db_id"], entry["query"], c)
+                rewards.append(reward)
+                outcomes[outcome] += 1
+        score_seconds = time.perf_counter() - score_start
+        rewards = torch.tensor(rewards, device=out.device, dtype=torch.float32).view(len(batch), G)
 
-            torch.cuda.empty_cache()  # release generation memory before training
-
-            # 2. Rewards in the same order as the rows of `out`: p0 x G, p1 x G, ...
-            score_start = time.perf_counter()
-            rewards = []
-            outcomes = Counter()
-            for entry, completions in zip(batch, sampled):
-                for c in completions:
-                    reward, outcome, _ = self.score_entry(entry["db_id"], entry["query"], c)
-                    rewards.append(reward)
-                    outcomes[outcome] += 1
-            score_seconds = time.perf_counter() - score_start
-            rewards = torch.tensor(rewards, device=out.device, dtype=torch.float32).view(len(batch), G)
-
-            # 3. Advantages within each group
-            mean = rewards.mean(dim=1, keepdim=True)   # (B, 1)
-            std = rewards.std(dim=1, keepdim=True)   # (B, 1)
-            advantages = ((rewards - mean) / (std + 1e-4)).view(-1)  # (B*G,)
+        # 3. Advantages within each group
+        mean = rewards.mean(dim=1, keepdim=True)   # (B, 1)
+        std = rewards.std(dim=1, keepdim=True)   # (B, 1)
+        advantages = ((rewards - mean) / (std + 1e-4)).view(-1)  # (B*G,)
 
         # 4. Masks
         eos_ids = self._model.generation_config.eos_token_id
@@ -475,10 +483,7 @@ class Scorer:
             m = answer_only_mask[sl]
             seq_logp = (logps * m).sum(dim=1) / m.sum(dim=1).clamp(min=1)   # mean log-prob per answer
 
-            if self.train_method == "grpo":
-                loss = -(advantages[sl] * seq_logp).sum() / N   # divide by N so the sum equals the full-batch mean
-            elif self.train_method == "sft":
-                loss = -seq_logp.mean()   # placeholder for SFT loss
+            loss = -(advantages[sl] * seq_logp).sum() / N   # divide by N so the sum equals the full-batch mean
             loss.backward()                                 # frees this chunk's activations
 
             total_loss += loss.item()
@@ -505,25 +510,17 @@ class Scorer:
             "train/answer_len_mean": float(answer_lengths.mean().item()),
             "train/frac_hit_token_cap": float((answer_lengths >= MAX_NEW_TOKENS).float().mean().item()),
             "train/update_seconds": float(update_seconds),
+            "train/reward_mean": float(rewards.mean().item()),
+            "train/reward_std_in_group": float(std.mean().item()),
+            "train/frac_zero_std_groups": float((std.squeeze(1) == 0).float().mean().item()),
+            "train/gen_seconds": float(gen_seconds),
+            "train/score_seconds": float(score_seconds),
         }
 
-        if self.train_method == "grpo":
-            grpo_metrics = {
-                "train/reward_mean": float(rewards.mean().item()),
-                "train/reward_std_in_group": float(std.mean().item()),
-                "train/frac_zero_std_groups": float((std.squeeze(1) == 0).float().mean().item()),
-                "train/gen_seconds": float(gen_seconds),
-                "train/score_seconds": float(score_seconds),
-            }
-
-            for outcome in OUTCOMES:
-                grpo_metrics[f"train/frac_{outcome}"] = outcomes[outcome] / N
-
-            metrics.update(grpo_metrics)
+        for outcome in OUTCOMES:
+            metrics[f"train/frac_{outcome}"] = outcomes[outcome] / N
 
         self.metric_logger.log(metrics)
-
-        return torch.cat(seq_logps), advantages
 
     def load_file(self, file_name: Path | str) -> list[_ScoringEntry]:
         with Path(file_name).open(encoding="utf-8") as f:
@@ -535,9 +532,14 @@ class Scorer:
 
         return data
 
-    def evaluate(self, val_file = "data/val.json", sample_size: int | None = None, sampled: bool = False) -> None:
+    def evaluate(self, val_file = "data/val.json", sample_size: int | None = None, sampled: bool = False, resume: Path | str | None = None,) -> None:
         # The validation split is committed and fixed; never regenerate it here.
         val_data = self.load_file(val_file)
+
+        if resume is not None:
+            resume = Path(resume)
+            train_steps, _ = self.load_checkpoint(resume)
+            self._logger.info(f"Resumed from {resume} at step {train_steps}")
 
         if sample_size is not None:
             # A fresh generator keeps the subset identical on every call
@@ -653,7 +655,8 @@ class Scorer:
 
     def load_checkpoint(self, directory: Path) -> tuple[int, list[int]]:
         set_peft_model_state_dict(self._model, load_file(directory / "adapter_model.safetensors"))
-        self._optimizer.load_state_dict(torch.load(directory / "optimizer.pt"))
+        if self.training:
+            self._optimizer.load_state_dict(torch.load(directory / "optimizer.pt"))
         with (directory / "state.json").open() as f:
             state = json.load(f)
         return state["step"], state["order"]
@@ -666,6 +669,7 @@ class Scorer:
         train_size: int = 512,
         solved_file: Path | str | None = None,
         resume: Path | str | None = None,
+        epochs: int = 1,
     ) -> None:
         """Train on the first train_size questions that have a working gold query."""
 
@@ -702,8 +706,8 @@ class Scorer:
             self._random.shuffle(train_data)
             order = [q["id"] for q in train_data]
 
-        for epoch in range(self.n_epochs):
-            self._logger.info(f"Starting epoch {epoch + 1}/{self.n_epochs}")
+        for epoch in range(epochs):
+            self._logger.info(f"Starting epoch {epoch + 1}/{epochs}")
             total_steps = len(order) // self.train_batch_size
             self._logger.info(f"Training for {total_steps} steps, starting at step {train_steps}")
 
